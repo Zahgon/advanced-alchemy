@@ -1,8 +1,3 @@
-"""Service object implementation for SQLAlchemy.
-
-RepositoryService object is generic on the domain model type which
-should be a SQLAlchemy model.
-"""
 
 from collections.abc import AsyncGenerator, Iterable, Sequence
 from contextlib import asynccontextmanager
@@ -47,7 +42,6 @@ from advanced_alchemy.utils.serialization import (
 
 
 class SQLAlchemyAsyncQueryService(ResultConverter):
-    """Simple service to execute the basic Query repository.."""
 
     def __init__(
         self,
@@ -93,7 +87,6 @@ class SQLAlchemyAsyncQueryService(ResultConverter):
 
 
 class SQLAlchemyAsyncRepositoryReadService(ResultConverter, Generic[ModelT, SQLAlchemyAsyncRepositoryT]):
-    """Service object that operates on a repository object."""
 
     repository_type: type[SQLAlchemyAsyncRepositoryT]
     """Type of the repository to use."""
@@ -186,8 +179,7 @@ class SQLAlchemyAsyncRepositoryReadService(ResultConverter, Generic[ModelT, SQLA
 
     @cached_property
     def model_type(self) -> type[ModelT]:
-        """Return the model type."""
-        return cast("type[ModelT]", self.repository.model_type)
+        pass
 
     async def count(
         self,
@@ -335,39 +327,7 @@ class SQLAlchemyAsyncRepositoryReadService(ResultConverter, Generic[ModelT, SQLA
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> ModelT:
-        """Wrap repository scalar operation.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            auto_expunge: Remove object from session before returning.
-            statement: To facilitate customization of the underlying select query.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            with_for_update: Optional FOR UPDATE clause / parameters to apply to the SELECT statement.
-            bind_group: The bind group to use for the operation.
-            **kwargs: Identifier of the instance to be retrieved.
-
-        Returns:
-            Representation of instance with identifier `item_id`.
-        """
-        return cast(
-            "ModelT",
-            await self.repository.get_one(
-                *filters,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                with_for_update=with_for_update,
-                bind_group=bind_group,
-                **kwargs,
-            ),
-        )
+        pass
 
     async def get_one_or_none(
         self,
@@ -382,83 +342,19 @@ class SQLAlchemyAsyncRepositoryReadService(ResultConverter, Generic[ModelT, SQLA
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Optional[ModelT]:
-        """Wrap repository scalar operation.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            auto_expunge: Remove object from session before returning.
-            statement: To facilitate customization of the underlying select query.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            with_for_update: Optional FOR UPDATE clause / parameters to apply to the SELECT statement.
-            bind_group: The bind group to use for the operation.
-            **kwargs: Identifier of the instance to be retrieved.
-
-        Returns:
-            Representation of instance with identifier `item_id`.
-        """
-        return cast(
-            "Optional[ModelT]",
-            await self.repository.get_one_or_none(
-                *filters,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                with_for_update=with_for_update,
-                bind_group=bind_group,
-                **kwargs,
-            ),
-        )
+        pass
 
     async def to_model_on_create(self, data: "ModelDictT[ModelT]") -> "ModelDictT[ModelT]":
-        """Convenience method to allow for custom behavior on create.
-
-        Args:
-            data: The data to be converted to a model.
-
-        Returns:
-            The data to be converted to a model.
-        """
-        return data
+        pass
 
     async def to_model_on_update(self, data: "ModelDictT[ModelT]") -> "ModelDictT[ModelT]":
-        """Convenience method to allow for custom behavior on update.
-
-        Args:
-            data: The data to be converted to a model.
-
-        Returns:
-            The data to be converted to a model.
-        """
-        return data
+        pass
 
     async def to_model_on_delete(self, data: "ModelDictT[ModelT]") -> "ModelDictT[ModelT]":
-        """Convenience method to allow for custom behavior on delete.
-
-        Args:
-            data: The data to be converted to a model.
-
-        Returns:
-            The data to be converted to a model.
-        """
-        return data
+        pass
 
     async def to_model_on_upsert(self, data: "ModelDictT[ModelT]") -> "ModelDictT[ModelT]":
-        """Convenience method to allow for custom behavior on upsert.
-
-        Args:
-            data: The data to be converted to a model.
-
-        Returns:
-            The data to be converted to a model.
-        """
-        return data
+        pass
 
     async def to_model(
         self,
@@ -500,7 +396,6 @@ class SQLAlchemyAsyncRepositoryReadService(ResultConverter, Generic[ModelT, SQLA
         if is_dto_data(data):
             return cast("ModelT", data.create_instance())
 
-        # Fallback for objects with __dict__ (e.g., regular classes)
         if hasattr(data, "__dict__") and not isinstance(data, self.model_type):
             return model_from_dict(
                 self.model_type,
@@ -524,43 +419,7 @@ class SQLAlchemyAsyncRepositoryReadService(ResultConverter, Generic[ModelT, SQLA
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[Sequence[ModelT], int]:
-        """List of records and total count returned by query.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            statement: To facilitate customization of the underlying select query.
-            auto_expunge: Remove object from session before returning.
-            count_with_window_function: When false, list and count will use two queries instead of an analytical window function.
-            order_by: Set default order options for queries.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            use_cache: Whether to use the repository cache for this query.
-            bind_group: Optional routing group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            List of instances and count of total collection, ignoring pagination.
-        """
-        return cast(
-            "tuple[Sequence[ModelT], int]",
-            await self.repository.get_many_and_count(
-                *filters,
-                statement=statement,
-                auto_expunge=auto_expunge,
-                count_with_window_function=count_with_window_function,
-                order_by=order_by,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                use_cache=use_cache,
-                bind_group=bind_group,
-                **kwargs,
-            ),
-        )
+        pass
 
     async def list_and_count(
         self,
@@ -577,32 +436,7 @@ class SQLAlchemyAsyncRepositoryReadService(ResultConverter, Generic[ModelT, SQLA
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[Sequence[ModelT], int]:
-        """List of records and total count returned by query.
-
-        .. deprecated:: 1.10.0
-            Use :meth:`get_many_and_count` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list_and_count",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_many_and_count",
-        )
-        return await self.get_many_and_count(
-            *filters,
-            statement=statement,
-            auto_expunge=auto_expunge,
-            count_with_window_function=count_with_window_function,
-            order_by=order_by,
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            uniquify=uniquify,
-            use_cache=use_cache,
-            bind_group=bind_group,
-            **kwargs,
-        )
+        pass
 
     @classmethod
     @asynccontextmanager
@@ -716,38 +550,13 @@ class SQLAlchemyAsyncRepositoryReadService(ResultConverter, Generic[ModelT, SQLA
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Sequence[ModelT]:
-        """Wrap repository scalars operation.
-
-        .. deprecated:: 1.10.0
-            Use :meth:`get_many` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_many",
-        )
-        return await self.get_many(
-            *filters,
-            statement=statement,
-            auto_expunge=auto_expunge,
-            order_by=order_by,
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            uniquify=uniquify,
-            use_cache=use_cache,
-            bind_group=bind_group,
-            **kwargs,
-        )
+        pass
 
 
 class SQLAlchemyAsyncRepositoryService(
     SQLAlchemyAsyncRepositoryReadService[ModelT, SQLAlchemyAsyncRepositoryT],
     Generic[ModelT, SQLAlchemyAsyncRepositoryT],
 ):
-    """Service object that operates on a repository object."""
 
     async def create(
         self,
@@ -760,33 +569,7 @@ class SQLAlchemyAsyncRepositoryService(
         bind_group: Optional[str] = None,
         schema_dump_config: Optional[SchemaDumpConfig] = None,
     ) -> "ModelT":
-        """Wrap repository instance creation.
-
-        Args:
-            data: Representation to be created.
-            auto_expunge: Remove object from session before returning.
-            auto_refresh: Refresh object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            bind_group: Optional routing group to use for the operation.
-            schema_dump_config: Optional schema dump behavior for this operation.
-
-        Returns:
-            Representation of created instance.
-        """
-        data = await self.to_model(data, "create", schema_dump_config=schema_dump_config)
-        return cast(
-            "ModelT",
-            await self.repository.add(
-                data=data,
-                auto_commit=auto_commit,
-                auto_expunge=auto_expunge,
-                auto_refresh=auto_refresh,
-                error_messages=error_messages,
-                bind_group=bind_group,
-            ),
-        )
+        pass
 
     async def create_many(
         self,
@@ -798,36 +581,7 @@ class SQLAlchemyAsyncRepositoryService(
         bind_group: Optional[str] = None,
         schema_dump_config: Optional[SchemaDumpConfig] = None,
     ) -> Sequence[ModelT]:
-        """Wrap repository bulk instance creation.
-
-        Args:
-            data: Representations to be created.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            bind_group: Optional routing group to use for the operation.
-            schema_dump_config: Optional schema dump behavior for this operation.
-
-        Returns:
-            Representation of created instances.
-        """
-        if is_dto_data(data):
-            data = data.create_instance()
-        data = [
-            (await self.to_model(datum, "create", schema_dump_config=schema_dump_config))
-            for datum in cast("ModelDictListT[ModelT]", data)
-        ]
-        return cast(
-            "Sequence[ModelT]",
-            await self.repository.add_many(
-                data=cast("List[ModelT]", data),  # pyright: ignore[reportUnnecessaryCast]
-                auto_commit=auto_commit,
-                auto_expunge=auto_expunge,
-                error_messages=error_messages,
-                bind_group=bind_group,
-            ),
-        )
+        pass
 
     async def update(
         self,
@@ -876,14 +630,9 @@ class SQLAlchemyAsyncRepositoryService(
         Returns:
             Updated representation.
         """
-        # ALWAYS convert data through to_model first to ensure operation hooks are called
-        # This ensures custom to_model() implementations receive the operation="update" parameter
-        # and that to_model_on_update() is properly invoked via the operation_map
         data = await self.to_model(data, "update", schema_dump_config=schema_dump_config)
 
         if item_id is not None:
-            # When item_id is provided, update existing instance rather than replacing it
-            # This preserves relationships and database-managed fields
             existing_instance: ModelT = await self.repository.get(
                 item_id,
                 id_attribute=id_attribute,
@@ -893,11 +642,8 @@ class SQLAlchemyAsyncRepositoryService(
                 bind_group=bind_group,
             )
 
-            # Extract attributes from converted model to update existing instance
-            # Only copy attributes that were explicitly set (present in instance state)
             instance_state = sa_inspect(data)  # pyright: ignore[reportOptionalMemberAccess]
             for attr in instance_state.mapper.attrs:  # type: ignore[union-attr]  # pyright: ignore[reportOptionalMemberAccess]
-                # Check if attribute was explicitly set in the instance
                 if attr.key in instance_state.dict:  # type: ignore[union-attr]  # pyright: ignore[reportOptionalMemberAccess]
                     value = getattr(data, attr.key, MISSING)
                     if value is not MISSING and hasattr(existing_instance, attr.key):
@@ -905,7 +651,6 @@ class SQLAlchemyAsyncRepositoryService(
 
             data = existing_instance
         elif id_attribute is None and self.repository.has_composite_pk:
-            # For composite PKs, check if all PK values are present
             if not self.repository.has_primary_key_values(data):
                 pk_names = ", ".join(self.repository.pk_attr_names)
                 msg = f"Could not identify composite PK values. Required attributes: {pk_names}"
@@ -917,7 +662,6 @@ class SQLAlchemyAsyncRepositoryService(
             )
             is None
         ):
-            # No item_id provided and no ID on model - error
             msg = (
                 "Could not identify ID attribute value.  One of the following is required: "
                 f"``item_id`` or ``data.{id_attribute or self.repository.id_attribute}``"
@@ -954,42 +698,7 @@ class SQLAlchemyAsyncRepositoryService(
         bind_group: Optional[str] = None,
         schema_dump_config: Optional[SchemaDumpConfig] = None,
     ) -> Sequence[ModelT]:
-        """Wrap repository bulk instance update.
-
-        Args:
-            data: Representations to be updated.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group to use for the operation.
-            schema_dump_config: Optional schema dump behavior for this operation.
-
-        Returns:
-            Representation of updated instances.
-        """
-        if is_dto_data(data):
-            data = data.create_instance()
-        data = [
-            (await self.to_model(datum, "update", schema_dump_config=schema_dump_config))
-            for datum in cast("ModelDictListT[ModelT]", data)
-        ]
-        return cast(
-            "Sequence[ModelT]",
-            await self.repository.update_many(
-                cast("List[ModelT]", data),  # pyright: ignore[reportUnnecessaryCast]
-                auto_commit=auto_commit,
-                auto_expunge=auto_expunge,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                bind_group=bind_group,
-            ),
-        )
+        pass
 
     async def upsert(
         self,
@@ -1009,63 +718,7 @@ class SQLAlchemyAsyncRepositoryService(
         bind_group: Optional[str] = None,
         schema_dump_config: Optional[SchemaDumpConfig] = None,
     ) -> ModelT:
-        """Wrap repository upsert operation.
-
-        Args:
-            data: Instance to update existing, or be created. Identifier used to determine if an
-                existing instance exists is the value of an attribute on `data` named as value of
-                `self.id_attribute`.
-            item_id: Identifier of the object for upsert.
-            attribute_names: an iterable of attribute names to pass into the ``update`` method.
-            with_for_update: indicating FOR UPDATE should be used, or may be a
-                dictionary containing flags to indicate a more specific set of
-                FOR UPDATE flags for the SELECT
-            auto_expunge: Remove object from session before returning.
-            auto_refresh: Refresh object from session before returning.
-            auto_commit: Commit objects before returning.
-            match_fields: a list of keys to use to match the existing model.  When
-                empty, all fields are matched.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group to use for the operation.
-            schema_dump_config: Optional schema dump behavior for this operation.
-
-        Returns:
-            Updated or created representation.
-        """
-        data = await self.to_model(data, "upsert", schema_dump_config=schema_dump_config)
-        # Handle ID extraction and setting for single-column PKs
-        # For composite PKs, the repository's upsert() handles this directly
-        if item_id is None:
-            if self.repository.has_composite_pk:
-                # For composite PKs, extract the full PK if present
-                if self.repository.has_primary_key_values(data):
-                    item_id = self.repository.get_primary_key_value(data)
-            else:
-                item_id = self.repository.get_id_attribute_value(item=data)  # pyright: ignore[reportUnknownMemberType]
-        if item_id is not None and not self.repository.has_composite_pk:
-            # Only set single-column ID (composite PK values are already on the instance)
-            self.repository.set_id_attribute_value(item_id, data)  # pyright: ignore[reportUnknownMemberType]
-        return cast(
-            "ModelT",
-            await self.repository.upsert(
-                data=data,
-                attribute_names=attribute_names,
-                with_for_update=with_for_update,
-                auto_expunge=auto_expunge,
-                auto_commit=auto_commit,
-                auto_refresh=auto_refresh,
-                match_fields=match_fields,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                bind_group=bind_group,
-            ),
-        )
+        pass
 
     async def upsert_many(
         self,
@@ -1082,47 +735,7 @@ class SQLAlchemyAsyncRepositoryService(
         bind_group: Optional[str] = None,
         schema_dump_config: Optional[SchemaDumpConfig] = None,
     ) -> Sequence[ModelT]:
-        """Wrap repository upsert operation.
-
-        Args:
-            data: Instance to update existing, or be created.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            no_merge: Skip the usage of optimized Merge statements (**reserved for future use**)
-            match_fields: a list of keys to use to match the existing model.  When
-                empty, all fields are matched.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group to use for the operation.
-            schema_dump_config: Optional schema dump behavior for this operation.
-
-        Returns:
-            Updated or created representation.
-        """
-        if is_dto_data(data):
-            data = data.create_instance()
-        data = [
-            (await self.to_model(datum, "upsert", schema_dump_config=schema_dump_config))
-            for datum in cast("ModelDictListT[ModelT]", data)
-        ]
-        return cast(
-            "Sequence[ModelT]",
-            await self.repository.upsert_many(
-                data=cast("List[ModelT]", data),  # pyright: ignore[reportUnnecessaryCast]
-                auto_expunge=auto_expunge,
-                auto_commit=auto_commit,
-                no_merge=no_merge,
-                match_fields=match_fields,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                bind_group=bind_group,
-            ),
-        )
+        pass
 
     async def get_or_upsert(
         self,
@@ -1142,56 +755,7 @@ class SQLAlchemyAsyncRepositoryService(
         schema_dump_config: Optional[SchemaDumpConfig] = None,
         **kwargs: Any,
     ) -> tuple[ModelT, bool]:
-        """Wrap repository instance creation.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            match_fields: a list of keys to use to match the existing model.  When
-                empty, all fields are matched.
-            upsert: When using match_fields and actual model values differ from
-                `kwargs`, perform an update operation on the model.
-            create: Should a model be created.  If no model is found, an exception is raised.
-            attribute_names: an iterable of attribute names to pass into the ``update``
-                method.
-            with_for_update: indicating FOR UPDATE should be used, or may be a
-                dictionary containing flags to indicate a more specific set of
-                FOR UPDATE flags for the SELECT
-            auto_expunge: Remove object from session before returning.
-            auto_refresh: Refresh object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group to use for the operation.
-            schema_dump_config: Optional schema dump behavior for this operation.
-            **kwargs: Identifier of the instance to be retrieved.
-
-        Returns:
-            Representation of created instance.
-        """
-        match_fields = match_fields or self.match_fields
-        validated_model = await self.to_model(kwargs, "create", schema_dump_config=schema_dump_config)
-        return cast(
-            "tuple[ModelT, bool]",
-            await self.repository.get_or_upsert(
-                *filters,
-                match_fields=match_fields,
-                upsert=upsert,
-                attribute_names=attribute_names,
-                with_for_update=with_for_update,
-                auto_commit=auto_commit,
-                auto_expunge=auto_expunge,
-                auto_refresh=auto_refresh,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                bind_group=bind_group,
-                **model_to_dict(validated_model),
-            ),
-        )
+        pass
 
     async def get_and_update(
         self,
@@ -1210,52 +774,7 @@ class SQLAlchemyAsyncRepositoryService(
         schema_dump_config: Optional[SchemaDumpConfig] = None,
         **kwargs: Any,
     ) -> tuple[ModelT, bool]:
-        """Wrap repository instance creation.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            match_fields: a list of keys to use to match the existing model.  When
-                empty, all fields are matched.
-            attribute_names: an iterable of attribute names to pass into the ``update``
-                method.
-            with_for_update: indicating FOR UPDATE should be used, or may be a
-                dictionary containing flags to indicate a more specific set of
-                FOR UPDATE flags for the SELECT
-            auto_expunge: Remove object from session before returning.
-            auto_refresh: Refresh object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group to use for the operation.
-            schema_dump_config: Optional schema dump behavior for this operation.
-            **kwargs: Identifier of the instance to be retrieved.
-
-        Returns:
-            Representation of updated instance.
-        """
-        match_fields = match_fields or self.match_fields
-        validated_model = await self.to_model(kwargs, "update", schema_dump_config=schema_dump_config)
-        return cast(
-            "tuple[ModelT, bool]",
-            await self.repository.get_and_update(
-                *filters,
-                match_fields=match_fields,
-                attribute_names=attribute_names,
-                with_for_update=with_for_update,
-                auto_commit=auto_commit,
-                auto_expunge=auto_expunge,
-                auto_refresh=auto_refresh,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                bind_group=bind_group,
-                **model_to_dict(validated_model),
-            ),
-        )
+        pass
 
     async def delete(
         self,
@@ -1331,71 +850,7 @@ class SQLAlchemyAsyncRepositoryService(
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> Sequence[ModelT]:
-        """Wrap repository bulk instance deletion.
-
-        Args:
-            item_ids: List of identifiers of instances to be deleted.
-                For single primary key models, pass a list of scalar values.
-                For composite primary key models, pass a list of tuples or dicts.
-                Model instances may also be passed in place of identifiers, and the list
-                may mix instances with raw identifier values.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            id_attribute: Allows customization of the unique identifier to use for model fetching.
-                Defaults to `id`, but can reference any surrogate or candidate key for the table.
-                Only applicable for single primary key models.
-            chunk_size: Allows customization of the ``insertmanyvalues_max_parameters`` setting for the driver.
-                Defaults to `950` if left unset.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group to use for the operation.
-
-        Returns:
-            Representation of removed instances.
-
-        Examples:
-            # Single primary key
-            >>> deleted = await service.delete_many([1, 2, 3])
-
-            # Composite primary key (tuple format)
-            >>> deleted = await service.delete_many(
-            ...     [
-            ...         (user_id_1, role_id_1),
-            ...         (user_id_2, role_id_2),
-            ...     ]
-            ... )
-
-            # Composite primary key (dict format)
-            >>> deleted = await service.delete_many(
-            ...     [
-            ...         {"user_id": 1, "role_id": 5},
-            ...         {"user_id": 1, "role_id": 6},
-            ...     ]
-            ... )
-        """
-        return cast(
-            "Sequence[ModelT]",
-            await self.repository.delete_many(
-                item_ids=resolve_item_ids(
-                    item_ids,
-                    model_type=self.model_type,
-                    repository=self.repository,
-                    id_attribute=id_attribute,
-                ),
-                auto_commit=auto_commit,
-                auto_expunge=auto_expunge,
-                id_attribute=id_attribute,
-                chunk_size=chunk_size,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                bind_group=bind_group,
-            ),
-        )
+        pass
 
     async def delete_where(
         self,
@@ -1410,36 +865,4 @@ class SQLAlchemyAsyncRepositoryService(
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Sequence[ModelT]:
-        """Wrap repository scalars operation.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            sanity_check: When true, the length of selected instances is compared to the deleted row count
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            The list of instances deleted from the repository.
-        """
-        return cast(
-            "Sequence[ModelT]",
-            await self.repository.delete_where(
-                *filters,
-                auto_commit=auto_commit,
-                auto_expunge=auto_expunge,
-                error_messages=error_messages,
-                sanity_check=sanity_check,
-                load=load,
-                execution_options=execution_options,
-                uniquify=self._get_uniquify(uniquify),
-                bind_group=bind_group,
-                **kwargs,
-            ),
-        )
+        pass

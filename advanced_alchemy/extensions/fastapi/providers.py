@@ -1,9 +1,3 @@
-# pyright: ignore
-"""Application dependency providers generators for FastAPI.
-
-This module contains functions to create dependency providers for filters,
-similar to the Litestar extension, but tailored for FastAPI.
-"""
 
 import contextlib
 import datetime
@@ -94,7 +88,6 @@ _CACHE_NAMESPACE = "advanced_alchemy.extensions.fastapi.providers"
 
 
 class DependencyDefaults:
-    """Default values for dependency generation."""
 
     CREATED_FILTER_DEPENDENCY_KEY: str = "created_filter"
     """Key for the created filter dependency."""
@@ -179,156 +172,7 @@ def provide_service(  # noqa: C901, PLR0915
     uniquify: Optional[bool] = None,
     count_with_window_function: Optional[bool] = None,
 ) -> Callable[..., Union[AsyncGenerator[AsyncServiceT_co, None], Generator[SyncServiceT_co, None, None]]]:
-    """Create a dependency provider for a service.
-
-    This function creates a generator-based dependency that manages
-    the service lifecycle. The generator owns the session lifecycle
-    and handles commit/rollback/close operations to ensure proper
-    connection pool management (especially important for asyncpg).
-
-    Returns:
-        A dependency provider for the service.
-    """
-    if issubclass(service_class, SQLAlchemyAsyncRepositoryService) or service_class is SQLAlchemyAsyncRepositoryService:  # type: ignore[comparison-overlap]
-        async_config = cast("Optional[SQLAlchemyAsyncConfig]", extension.get_config(key))
-
-        async def provide_async_service(
-            request: Request,
-            db_session: AsyncSession = Depends(extension.provide_session(key)),  # noqa: B008
-        ) -> AsyncGenerator[AsyncServiceT_co, None]:  # type: ignore[union-attr,unused-ignore]
-            session_key = async_config.session_key if async_config else "db_session"
-
-            # Mark session as generator-managed to prevent middleware cleanup
-            setattr(request.state, f"{session_key}_generator_managed", True)
-
-            exc_info: Optional[BaseException] = None
-            try:
-                async with service_class.new(  # type: ignore[union-attr,unused-ignore]
-                    session=db_session,  # type: ignore[arg-type, unused-ignore]
-                    statement=statement,
-                    config=async_config,  # type: ignore[arg-type]
-                    error_messages=error_messages,
-                    load=load,
-                    execution_options=execution_options,
-                    uniquify=uniquify,
-                    count_with_window_function=count_with_window_function,
-                ) as service:
-                    yield service
-            except BaseException as e:
-                exc_info = e
-                raise
-            finally:
-                # Get response status stored by middleware
-                response_status = getattr(request.state, f"{session_key}_response_status", None)
-                commit_mode = async_config.commit_mode if async_config else "manual"
-
-                should_commit = (
-                    exc_info is None
-                    and response_status is not None
-                    and _should_commit_for_status(response_status, commit_mode)
-                )
-
-                # Each cleanup operation is individually protected so that failures
-                # in one step do not prevent subsequent steps or mask the original exception.
-                try:
-                    if should_commit:
-                        await db_session.commit()
-                    else:
-                        await db_session.rollback()
-                except Exception:
-                    if exc_info is not None:
-                        logger.debug("Session commit/rollback failed during cleanup", exc_info=True)
-                    else:
-                        raise
-
-                try:
-                    await db_session.close()
-                except Exception:
-                    if exc_info is not None:
-                        logger.debug("Session close failed during cleanup", exc_info=True)
-                    else:
-                        raise
-
-                # Clean up request state
-                for attr in [
-                    session_key,
-                    f"{session_key}_generator_managed",
-                    f"{session_key}_response_status",
-                ]:
-                    with contextlib.suppress(Exception):
-                        delattr(request.state, attr)
-
-        return provide_async_service
-
-    sync_config = cast("Optional[SQLAlchemySyncConfig]", extension.get_config(key))
-
-    def provide_sync_service(
-        request: Request,
-        db_session: Session = Depends(extension.provide_session(key)),  # noqa: B008
-    ) -> Generator[SyncServiceT_co, None, None]:
-        session_key = sync_config.session_key if sync_config else "db_session"
-
-        # Mark session as generator-managed to prevent middleware cleanup
-        setattr(request.state, f"{session_key}_generator_managed", True)
-
-        exc_info: Optional[BaseException] = None
-        try:
-            with service_class.new(
-                session=db_session,  # type: ignore[arg-type, unused-ignore]
-                statement=statement,
-                config=sync_config,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=uniquify,
-                count_with_window_function=count_with_window_function,
-            ) as service:
-                yield service
-        except BaseException as e:
-            exc_info = e
-            raise
-        finally:
-            # Get response status stored by middleware
-            response_status = getattr(request.state, f"{session_key}_response_status", None)
-            commit_mode = sync_config.commit_mode if sync_config else "manual"
-
-            should_commit = (
-                exc_info is None
-                and response_status is not None
-                and _should_commit_for_status(response_status, commit_mode)
-            )
-
-            # Each cleanup operation is individually protected so that failures
-            # in one step do not prevent subsequent steps or mask the original exception.
-            try:
-                if should_commit:
-                    db_session.commit()
-                else:
-                    db_session.rollback()
-            except Exception:
-                if exc_info is not None:
-                    logger.debug("Session commit/rollback failed during cleanup", exc_info=True)
-                else:
-                    raise
-
-            try:
-                db_session.close()
-            except Exception:
-                if exc_info is not None:
-                    logger.debug("Session close failed during cleanup", exc_info=True)
-                else:
-                    raise
-
-            # Clean up request state
-            for attr in [
-                session_key,
-                f"{session_key}_generator_managed",
-                f"{session_key}_response_status",
-            ]:
-                with contextlib.suppress(Exception):
-                    delattr(request.state, attr)
-
-    return provide_sync_service
+    pass
 
 
 def provide_filters(
@@ -340,7 +184,6 @@ def provide_filters(
     Returns:
         A FastAPI dependency provider function that aggregates multiple filter dependencies.
     """
-    # Check if any filters are actually requested in the config
     filter_keys = {
         "id_filter",
         "created_at",
@@ -364,10 +207,8 @@ def provide_filters(
     if not has_filters:
         return list
 
-    # Calculate cache key using hashable version of config
     cache_key = hash((_CACHE_NAMESPACE, make_hashable(config)))
 
-    # Check cache first
     cached_dep = cast("Optional[Callable[..., list[FilterTypes]]]", dep_cache.get_dependencies(cache_key))
     if cached_dep is not None:
         return cached_dep
@@ -389,7 +230,6 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
     params: list[inspect.Parameter] = []
     annotations: dict[str, Any] = {}
 
-    # Add id filter providers
     if (id_filter := config.get("id_filter", False)) is not False:
 
         def provide_id_filter(  # pyright: ignore[reportUnknownParameterType]
@@ -402,7 +242,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                 ),
             ] = None,
         ) -> Optional[CollectionFilter[id_filter]]:  # type: ignore
-            return CollectionFilter[id_filter](field_name=config.get("id_field", "id"), values=ids) if ids else None  # type: ignore
+            pass
 
         params.append(
             inspect.Parameter(
@@ -415,7 +255,6 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
             Optional[CollectionFilter[id_filter]], Depends(provide_id_filter)  # type: ignore
         ]
 
-    # Add created_at filter providers
     if config.get("created_at", False):
 
         def provide_created_at_filter(
@@ -436,31 +275,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                 ),
             ] = None,
         ) -> Optional[BeforeAfter]:
-            before_dt = None
-            after_dt = None
-
-            # Validate both parameters regardless of endpoint path
-            if before is not None:
-                try:
-                    before_dt = datetime.datetime.fromisoformat(before.replace("Z", "+00:00"))
-                except (ValueError, TypeError, AttributeError) as e:
-                    raise RequestValidationError(
-                        errors=[{"loc": ["query", "createdBefore"], "msg": "Invalid date format"}]
-                    ) from e
-
-            if after is not None:
-                try:
-                    after_dt = datetime.datetime.fromisoformat(after.replace("Z", "+00:00"))
-                except (ValueError, TypeError, AttributeError) as e:
-                    raise RequestValidationError(
-                        errors=[{"loc": ["query", "createdAfter"], "msg": "Invalid date format"}]
-                    ) from e
-
-            return (
-                BeforeAfter(field_name="created_at", before=before_dt, after=after_dt)
-                if before_dt or after_dt
-                else None  # pyright: ignore
-            )
+            pass
 
         param_name = dep_defaults.CREATED_FILTER_DEPENDENCY_KEY
         params.append(
@@ -472,7 +287,6 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
         )
         annotations[param_name] = Annotated[Optional[BeforeAfter], Depends(provide_created_at_filter)]
 
-    # Add updated_at filter providers
     if config.get("updated_at", False):
 
         def provide_updated_at_filter(
@@ -493,31 +307,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                 ),
             ] = None,
         ) -> Optional[BeforeAfter]:
-            before_dt = None
-            after_dt = None
-
-            # Validate both parameters regardless of endpoint path
-            if before is not None:
-                try:
-                    before_dt = datetime.datetime.fromisoformat(before.replace("Z", "+00:00"))
-                except (ValueError, TypeError, AttributeError) as e:
-                    raise RequestValidationError(
-                        errors=[{"loc": ["query", "updatedBefore"], "msg": "Invalid date format"}]
-                    ) from e
-
-            if after is not None:
-                try:
-                    after_dt = datetime.datetime.fromisoformat(after.replace("Z", "+00:00"))
-                except (ValueError, TypeError, AttributeError) as e:
-                    raise RequestValidationError(
-                        errors=[{"loc": ["query", "updatedAfter"], "msg": "Invalid date format"}]
-                    ) from e
-
-            return (
-                BeforeAfter(field_name="updated_at", before=before_dt, after=after_dt)
-                if before_dt or after_dt
-                else None  # pyright: ignore
-            )
+            pass
 
         param_name = dep_defaults.UPDATED_FILTER_DEPENDENCY_KEY
         params.append(
@@ -529,7 +319,6 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
         )
         annotations[param_name] = Annotated[Optional[BeforeAfter], Depends(provide_updated_at_filter)]
 
-    # Add pagination filter providers
     if config.get("pagination_type") == "limit_offset":
 
         def provide_limit_offset_pagination(
@@ -550,7 +339,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                 ),
             ] = config.get("pagination_size", dep_defaults.DEFAULT_PAGINATION_SIZE),
         ) -> LimitOffset:
-            return LimitOffset(limit=page_size, offset=page_size * (current_page - 1))
+            pass
 
         param_name = dep_defaults.LIMIT_OFFSET_FILTER_DEPENDENCY_KEY
         params.append(
@@ -562,7 +351,6 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
         )
         annotations[param_name] = Annotated[LimitOffset, Depends(provide_limit_offset_pagination)]
 
-    # Add search filter providers
     if search_fields := config.get("search"):
 
         def provide_search_filter(
@@ -583,13 +371,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                 ),
             ] = config.get("search_ignore_case", False),
         ) -> SearchFilter:
-            field_names = set(search_fields.split(",")) if isinstance(search_fields, str) else set(search_fields)
-
-            return SearchFilter(
-                field_name=field_names,
-                value=search_string,  # type: ignore[arg-type]
-                ignore_case=ignore_case or False,
-            )
+            pass
 
         param_name = dep_defaults.SEARCH_FILTER_DEPENDENCY_KEY
         params.append(
@@ -601,7 +383,6 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
         )
         annotations[param_name] = Annotated[Optional[SearchFilter], Depends(provide_search_filter)]
 
-    # Add sort filter providers
     if sort_field := config.get("sort_field"):
         sort_field_default = normalize_sort_field(sort_field)
         sort_order_default = config.get("sort_order", "desc")
@@ -624,7 +405,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                 ),
             ] = sort_order_default,
         ) -> OrderBy:
-            return OrderBy(field_name=field_name, sort_order=sort_order or sort_order_default)
+            pass
 
         param_name = dep_defaults.ORDER_BY_FILTER_DEPENDENCY_KEY
         params.append(
@@ -636,11 +417,8 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
         )
         annotations[param_name] = Annotated[OrderBy, Depends(provide_order_by)]
 
-    # Add not_in filter providers
     if not_in_fields := config.get("not_in_fields"):
         for field_def in normalize_field_name_types(not_in_fields):
-            # Capture field_def by value to avoid Python closure late binding gotcha
-            # Without default parameter, all closures would reference the loop variable's final value
             def create_not_in_filter_provider(  # pyright: ignore
                 field_name: FieldNameType = field_def,
             ) -> Callable[..., Optional[NotInCollectionFilter[Any]]]:
@@ -653,7 +431,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                         ),
                     ] = None,
                 ) -> Optional[NotInCollectionFilter[field_name.type_hint]]:  # type: ignore
-                    return NotInCollectionFilter(field_name=field_name.name, values=values) if values else None  # pyright: ignore
+                    pass
 
                 return provide_not_in_filter  # pyright: ignore
 
@@ -668,11 +446,8 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
             )
             annotations[param_name] = Annotated[Optional[NotInCollectionFilter[field_def.type_hint]], Depends(provider)]  # type: ignore
 
-    # Add in filter providers
     if in_fields := config.get("in_fields"):
         for field_def in normalize_field_name_types(in_fields):
-            # Capture field_def by value to avoid Python closure late binding gotcha
-            # Without default parameter, all closures would reference the loop variable's final value
             def create_in_filter_provider(  # pyright: ignore
                 field_name: FieldNameType = field_def,
             ) -> Callable[..., Optional[CollectionFilter[Any]]]:
@@ -685,7 +460,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                         ),
                     ] = None,
                 ) -> Optional[CollectionFilter[field_name.type_hint]]:  # type: ignore
-                    return CollectionFilter(field_name=field_name.name, values=values) if values else None  # pyright: ignore
+                    pass
 
                 return provide_in_filter  # pyright: ignore
 
@@ -715,7 +490,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                         ),
                     ] = None,
                 ) -> Optional[BooleanFilter]:
-                    return BooleanFilter(field_name=field_name.name, value=value) if value is not None else None
+                    pass
 
                 return provide_boolean_filter
 
@@ -745,7 +520,7 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
                         ),
                     ] = None,
                 ) -> Optional[ChoicesFilter[field_name.type_hint]]:  # type: ignore
-                    return ChoicesFilter(field_name=field_name.name, values=values) if values else None  # pyright: ignore
+                    pass
 
                 return provide_choices_filter  # pyright: ignore
 
@@ -769,16 +544,4 @@ def _create_filter_aggregate_function_fastapi(  # noqa: C901, PLR0915
 
 
 def _aggregate_filter_function(**kwargs: Any) -> list[FilterTypes]:
-    filters: list[FilterTypes] = []
-    for filter_value in kwargs.values():
-        if filter_value is None:
-            continue
-        if isinstance(filter_value, list):
-            filters.extend(cast("list[FilterTypes]", filter_value))
-        elif isinstance(filter_value, SearchFilter) and filter_value.value is None:  # pyright: ignore # noqa: SIM114
-            continue  # type: ignore
-        elif isinstance(filter_value, OrderBy) and filter_value.field_name is None:  # pyright: ignore
-            continue  # type: ignore
-        else:
-            filters.append(cast("FilterTypes", filter_value))
-    return filters
+    pass

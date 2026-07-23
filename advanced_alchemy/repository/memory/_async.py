@@ -57,7 +57,6 @@ from advanced_alchemy.utils.text import slugify
 
 
 class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
-    """In memory repository."""
 
     __database__: SQLAlchemyMultiStore[ModelT] = SQLAlchemyMultiStore(SQLAlchemyInMemoryStore)
     __database_registry__: dict[type[Self], SQLAlchemyMultiStore[ModelT]] = {}
@@ -128,35 +127,15 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
 
     @property
     def _pk_columns(self) -> tuple[Any, ...]:
-        """Get primary key columns from the model mapper.
-
-        Returns:
-            Tuple of Column objects representing the primary key.
-        """
-        mapper = class_mapper(self.model_type)
-        return tuple(mapper.primary_key)
+        pass
 
     @property
     def pk_attr_names(self) -> tuple[str, ...]:
-        """Get primary key attribute names from the model mapper.
-
-        Uses mapper.get_property_by_column() to get ORM attribute names,
-        which may differ from column names when using Column("sql_name").
-
-        Returns:
-            Tuple of ORM attribute names for primary key columns.
-        """
-        mapper = class_mapper(self.model_type)
-        return tuple(mapper.get_property_by_column(col).key for col in self._pk_columns)
+        pass
 
     @property
     def has_composite_pk(self) -> bool:
-        """Check if model has a composite (multi-column) primary key.
-
-        Returns:
-            True if the model has 2 or more primary key columns, False otherwise.
-        """
-        return is_composite_pk(self._pk_columns)
+        pass
 
     def get_primary_key_value(self, instance: ModelT) -> PrimaryKeyType:
         """Extract the primary key value(s) from a model instance.
@@ -207,16 +186,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         return str(pk_tuple[0]) if pk_tuple else ""
 
     def _get_store_key_from_instance(self, instance: ModelT) -> str:
-        """Generate a store key from a model instance.
-
-        Args:
-            instance: Model instance to generate key from.
-
-        Returns:
-            String key for the in-memory store.
-        """
-        pk_value = self.get_primary_key_value(instance)
-        return str(pk_value)
+        pass
 
     @staticmethod
     def _get_error_messages(
@@ -291,21 +261,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         item: ModelT,
         id_attribute: Union[str, InstrumentedAttribute[Any], None] = None,
     ) -> ModelT:
-        """Return the ``item`` after the ID is set to the appropriate attribute.
-
-        Args:
-            item_id: Value of ID to be set on instance
-            item: Anything that should have an attribute named as :attr:`id_attribute` value.
-            id_attribute: Allows customization of the unique identifier to use for model fetching.
-                Defaults to `None`, but can reference any surrogate or candidate key for the table.
-
-        Returns:
-            Item with ``item_id`` set to :attr:`id_attribute`
-        """
-        if isinstance(id_attribute, InstrumentedAttribute):
-            id_attribute = id_attribute.key
-        setattr(item, id_attribute if id_attribute is not None else cls.id_attribute, item_id)
-        return item
+        pass
 
     def _exclude_unused_kwargs(self, kwargs: dict[str, Any]) -> dict[str, Any]:
         return {key: value for key, value in kwargs.items() if key not in self._exclude_kwargs}
@@ -498,26 +454,21 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         match_fields: Union[List[str], str, None],
         id_attribute: Optional[str] = None,
     ) -> Optional[List[str]]:
-        id_attribute = id_attribute or self.id_attribute
-        match_fields = match_fields or self.match_fields
-        if isinstance(match_fields, str):
-            match_fields = [match_fields]
-        return match_fields
+        pass
 
     async def _get_many_and_count_basic(
         self,
         *filters: Union[StatementFilter, ColumnElement[bool]],
         **kwargs: Any,
     ) -> tuple[List[ModelT], int]:
-        result = await self.get_many(*filters, **kwargs)
-        return result, len(result)
+        pass
 
     async def _get_many_and_count_window(
         self,
         *filters: Union[StatementFilter, ColumnElement[bool]],
         **kwargs: Any,
     ) -> tuple[List[ModelT], int]:
-        return await self._get_many_and_count_basic(*filters, **kwargs)
+        pass
 
     def _find_or_raise_not_found(self, id_: PrimaryKeyType) -> ModelT:
         """Find an item by primary key or raise NotFoundError.
@@ -536,13 +487,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
 
     @staticmethod
     def _find_one_or_raise_error(result: List[ModelT]) -> ModelT:
-        if not result:
-            msg = "No item found when one was expected"
-            raise IntegrityError(msg)
-        if len(result) > 1:
-            msg = "Multiple objects when one was expected"
-            raise IntegrityError(msg)
-        return result[0]  # pyright: ignore
+        pass
 
     def _get_update_many_statement(
         self,
@@ -551,11 +496,11 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         loader_options: Optional[List[_AbstractLoad]],
         execution_options: Optional[dict[str, Any]],
     ) -> Union[Update, ReturningUpdate[tuple[ModelT]]]:
-        return self.statement  # type: ignore[no-any-return] # pyright: ignore[reportReturnType]
+        pass
 
     @classmethod
     async def check_health(cls, session: Union[AsyncSession, async_scoped_session[AsyncSession]]) -> bool:
-        return True
+        pass
 
     async def get(
         self,
@@ -586,7 +531,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> ModelT:
-        return self.check_not_found(await self.get_one_or_none(**kwargs))
+        pass
 
     async def get_one_or_none(
         self,
@@ -600,11 +545,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Union[ModelT, None]:
-        result = self._filter_result_by_kwargs(self.__collection__().get_all(), kwargs)
-        if len(result) > 1:
-            msg = "Multiple objects when one was expected"
-            raise IntegrityError(msg)
-        return result[0] if result else None
+        pass
 
     async def get_or_upsert(
         self,
@@ -623,26 +564,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[ModelT, bool]:
-        kwargs_ = self._exclude_unused_kwargs(kwargs)
-        if match_fields := self._get_match_fields(match_fields=match_fields):
-            match_filter = {
-                # sourcery skip: remove-none-from-default-get
-                field_name: kwargs_.get(field_name, None)
-                for field_name in match_fields
-                if kwargs_.get(field_name, None) is not None
-            }
-        else:
-            match_filter = kwargs_
-        existing = await self.get_one_or_none(**match_filter)
-        if not existing:
-            return (await self.add(self.model_type(**kwargs_)), True)
-        if upsert:
-            for field_name, new_field_value in kwargs_.items():
-                field = getattr(existing, field_name, MISSING)
-                if field is not MISSING and not compare_values(field, new_field_value):  # pragma: no cover
-                    setattr(existing, field_name, new_field_value)
-            existing = await self.update(existing)
-        return existing, False
+        pass
 
     async def get_and_update(
         self,
@@ -660,25 +582,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[ModelT, bool]:
-        kwargs_ = self._exclude_unused_kwargs(kwargs)
-        if match_fields := self._get_match_fields(match_fields=match_fields):
-            match_filter = {
-                # sourcery skip: remove-none-from-default-get
-                field_name: kwargs_.get(field_name, None)
-                for field_name in match_fields
-                if kwargs_.get(field_name, None) is not None
-            }
-        else:
-            match_filter = kwargs_
-        existing = await self.get_one(**match_filter)
-        updated = False
-        for field_name, new_field_value in kwargs_.items():
-            field = getattr(existing, field_name, MISSING)
-            if field is not MISSING and not compare_values(field, new_field_value):  # pragma: no cover
-                updated = True
-                setattr(existing, field_name, new_field_value)
-        existing = await self.update(existing)
-        return existing, updated
+        pass
 
     async def exists(
         self,
@@ -726,9 +630,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         error_messages: Optional[Union[ErrorMessages, EmptyType]] = Empty,
         bind_group: Optional[str] = None,
     ) -> List[ModelT]:
-        for obj in data:
-            await self.add(obj)  # pyright: ignore[reportCallIssue]
-        return data
+        pass
 
     async def update(
         self,
@@ -762,7 +664,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> List[ModelT]:
-        return [self.__collection__().update(obj) for obj in data if obj in self.__collection__()]
+        pass
 
     async def delete(
         self,
@@ -797,13 +699,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> List[ModelT]:
-        deleted: List[ModelT] = []
-        for id_ in item_ids:
-            store_key = self._get_store_key(id_)
-            if obj := self.__collection__().get_or_none(store_key):
-                deleted.append(obj)
-                self.__collection__().remove(store_key)
-        return deleted
+        pass
 
     async def delete_where(
         self,
@@ -818,11 +714,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> List[ModelT]:
-        result = self.__collection__().get_all()
-        result = self._apply_filters(result, *filters)
-        models = self._filter_result_by_kwargs(result, kwargs)
-        item_ids: list[PrimaryKeyType] = [self.get_primary_key_value(model) for model in models]
-        return await self.delete_many(item_ids=item_ids)
+        pass
 
     async def upsert(
         self,
@@ -840,10 +732,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> ModelT:
-        # sourcery skip: assign-if-exp, reintroduce-else
-        if data in self.__collection__():
-            return await self.update(data)
-        return await self.add(data)
+        pass
 
     async def upsert_many(
         self,
@@ -859,7 +748,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> List[ModelT]:
-        return [await self.upsert(item) for item in data]
+        pass
 
     async def get_many_and_count(
         self,
@@ -876,7 +765,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[ModelT], int]:
-        return await self._get_many_and_count_basic(*filters, **kwargs)
+        pass
 
     async def list_and_count(
         self,
@@ -893,19 +782,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[ModelT], int]:
-        """List of records and total count returned by query.
-
-        .. deprecated:: 1.10.0
-            Use :meth:`get_many_and_count` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list_and_count",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_many_and_count",
-        )
-        return await self.get_many_and_count(*filters, **kwargs)
+        pass
 
     async def get_many(
         self,
@@ -927,19 +804,7 @@ class SQLAlchemyAsyncMockRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT]):
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> List[ModelT]:
-        """List of records returned by query.
-
-        .. deprecated:: 1.10.0
-            Use :meth:`get_many` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_many",
-        )
-        return await self.get_many(*filters, **kwargs)
+        pass
 
 
 class SQLAlchemyAsyncMockSlugRepository(
@@ -956,7 +821,7 @@ class SQLAlchemyAsyncMockSlugRepository(
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Union[ModelT, None]:
-        return await self.get_one_or_none(slug=slug)
+        pass
 
     async def get_available_slug(
         self,

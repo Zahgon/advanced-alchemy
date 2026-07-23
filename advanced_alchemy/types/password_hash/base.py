@@ -1,4 +1,3 @@
-"""Base classes for password hashing backends."""
 
 import abc
 from typing import Any, Optional, Union, cast
@@ -7,17 +6,10 @@ from sqlalchemy import BinaryExpression, ColumnElement, FunctionElement, String,
 
 
 class HashingBackend(abc.ABC):
-    """Abstract base class for password hashing backends.
-
-    This class defines the interface that all password hashing backends must implement.
-    Concrete implementations should provide the actual hashing and verification logic.
-    """
 
     @staticmethod
     def _ensure_bytes(value: Union[str, bytes]) -> bytes:
-        if isinstance(value, str):
-            return value.encode("utf-8")
-        return value
+        pass
 
     @abc.abstractmethod
     def hash(self, value: "Union[str, bytes]") -> "Union[str, Any]":
@@ -74,10 +66,6 @@ class HashingBackend(abc.ABC):
 
 
 class HashedPassword:
-    """Wrapper class for a hashed password.
-
-    This class holds the hash string and provides a method to verify a plain text password against it.
-    """
 
     def __hash__(self) -> int:
         return hash(self.hash_string)
@@ -93,40 +81,13 @@ class HashedPassword:
         self.backend = backend
 
     def verify(self, plain_password: "Union[str, bytes]") -> bool:
-        """Verify a plain text password against this hash.
-
-        Args:
-            plain_password: The plain text password to verify.
-
-        Returns:
-            True if the password matches the hash, False otherwise.
-        """
-        return self.backend.verify(plain_password, self.hash_string)
+        pass
 
     def verify_and_update(self, plain_password: "Union[str, bytes]") -> "tuple[bool, Optional[str]]":
-        """Verify a password and return a fresh hash when the stored one is stale.
-
-        Args:
-            plain_password: The plain text password to verify.
-
-        Returns:
-            ``(False, None)`` if the password does not match; ``(True, None)`` if it matches
-            and no rehash is needed; ``(True, new_hash)`` if it matches but the stored hash
-            should be replaced with the returned value.
-        """
-        if not self.backend.verify(plain_password, self.hash_string):
-            return (False, None)
-        if self.backend.needs_rehash(self.hash_string):
-            return (True, str(self.backend.hash(plain_password)))
-        return (True, None)
+        pass
 
 
 class PasswordHash(TypeDecorator[str]):
-    """SQLAlchemy TypeDecorator for storing hashed passwords in a database.
-
-    This type provides transparent hashing of password values using the specified backend.
-    It extends :class:`sqlalchemy.types.TypeDecorator` and implements String as its underlying type.
-    """
 
     impl = String
     cache_ok = True
@@ -152,74 +113,15 @@ class PasswordHash(TypeDecorator[str]):
 
     @property
     def python_type(self) -> "type[str]":
-        """Returns the Python type for this type decorator.
-
-        Returns:
-            The Python string type.
-        """
-        return str
+        pass
 
     def process_bind_param(self, value: Any, dialect: Any) -> "Union[str, FunctionElement[str], None]":
-        """Process the value before binding it to the SQL statement.
-
-        This method hashes the value using the specified backend.
-        If the backend returns a SQLAlchemy FunctionElement (for DB-side hashing),
-        it is returned directly. Otherwise, the hashed string is returned.
-
-        Args:
-            value: The value to process.
-            dialect: The SQLAlchemy dialect.
-
-        Returns:
-            The hashed string, a SQLAlchemy FunctionElement, or None.
-        """
-        if value is None:
-            return value
-
-        hashed_value = self.backend.hash(value)
-
-        # Check if the backend returned a SQL function for DB-side hashing
-        if isinstance(hashed_value, FunctionElement):
-            return cast("FunctionElement[str]", hashed_value)
-
-        # Otherwise, assume it's a string or HashedPassword object (convert to string)
-        return str(hashed_value)
+        pass
 
     def process_result_value(self, value: Any, dialect: Any) -> "Union[HashedPassword, None]":  # type: ignore[override]
-        """Process the value after retrieving it from the database.
-
-        This method wraps the hash string in a HashedPassword object.
-
-        Args:
-            value: The value to process.
-            dialect: The SQLAlchemy dialect.
-
-        Returns:
-            A HashedPassword object or None if the input is None.
-        """
-        if value is None:
-            return value
-        # Ensure the retrieved value is a string before passing to HashedPassword
-        return HashedPassword(str(value), self.backend)
+        pass
 
     def compare_value(
         self, column: "ColumnElement[str]", plain_password: "Union[str, bytes]"
     ) -> "BinaryExpression[bool]":
-        """Generate a SQLAlchemy expression for comparing a column with a plain text password.
-
-        This is an optional advanced extension point for backends that can compare a hash
-        server-side. All shipped backends (Argon2, Passlib, Pwdlib) raise
-        :exc:`NotImplementedError`; the standard verify flow is client-side via
-        :meth:`HashedPassword.verify` and does not use this.
-
-        Args:
-            column: The SQLAlchemy column to compare.
-            plain_password: The plain text password to compare against.
-
-        Returns:
-            A SQLAlchemy binary expression for the comparison.
-
-        Raises:
-            NotImplementedError: For all shipped backends.
-        """
-        return self.backend.compare_expression(column, plain_password)
+        pass

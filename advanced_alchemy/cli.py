@@ -37,34 +37,7 @@ def get_alchemy_group() -> "Group":
     )
     @click.pass_context
     def alchemy_group(ctx: "click.Context", config: str) -> None:
-        """Advanced Alchemy CLI commands."""
-        from pathlib import Path
-
-        from rich import get_console
-
-        from advanced_alchemy.utils import module_loader
-
-        console = get_console()
-        ctx.ensure_object(dict)
-
-        # Add current working directory to sys.path to allow loading local config modules
-        cwd = str(Path.cwd())
-        if cwd not in sys.path:
-            sys.path.insert(0, cwd)
-
-        try:
-            config_instance = module_loader.import_string(config)
-            if isinstance(config_instance, Sequence):
-                ctx.obj["configs"] = config_instance
-            else:
-                ctx.obj["configs"] = [config_instance]
-        except ImportError as e:
-            console.print(f"[red]Error loading config: {e}[/]")
-            ctx.exit(1)
-        finally:
-            # Clean up: remove the cwd from sys.path if we added it
-            if cwd in sys.path and sys.path[0] == cwd:
-                sys.path.remove(cwd)
+        pass
 
     return alchemy_group
 
@@ -143,14 +116,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     @bind_key_option
     @verbose_option
     def show_database_revision(bind_key: Optional[str], verbose: bool) -> None:  # pyright: ignore[reportUnusedFunction]
-        """Show current database revision."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Listing current revision[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.current(verbose=verbose)
+        pass
 
     @database_group.command(
         name="downgrade",
@@ -173,22 +139,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     def downgrade_database(  # pyright: ignore[reportUnusedFunction]
         bind_key: Optional[str], revision: str, sql: bool, tag: Optional[str], no_prompt: bool
     ) -> None:
-        """Downgrade the database to the latest revision."""
-        from rich.prompt import Confirm
-
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Starting database downgrade process[/]", align="left")
-        input_confirmed = (
-            True
-            if no_prompt
-            else Confirm.ask(f"Are you sure you want to downgrade the database to the `{revision}` revision?")
-        )
-        if input_confirmed:
-            sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-            alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-            alembic_commands.downgrade(revision=revision, sql=sql, tag=tag)
+        pass
 
     @database_group.command(
         name="upgrade",
@@ -211,22 +162,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     def upgrade_database(  # pyright: ignore[reportUnusedFunction]
         bind_key: Optional[str], revision: str, sql: bool, tag: Optional[str], no_prompt: bool
     ) -> None:
-        """Upgrade the database to the latest revision."""
-        from rich.prompt import Confirm
-
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Starting database upgrade process[/]", align="left")
-        input_confirmed = (
-            True
-            if no_prompt
-            else Confirm.ask(f"[bold]Are you sure you want migrate the database to the `{revision}` revision?[/]")
-        )
-        if input_confirmed:
-            sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-            alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-            alembic_commands.upgrade(revision=revision, sql=sql, tag=tag)
+        pass
 
     @database_group.command(
         help="Stamp the revision table with the given revision; don't run any migrations",
@@ -254,14 +190,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     )
     @bind_key_option
     def check_revision(bind_key: Optional[str]) -> None:  # pyright: ignore[reportUnusedFunction]
-        """Check for pending upgrade operations."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Checking for pending migrations[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.check()
+        pass
 
     @database_group.command(
         name="edit",
@@ -270,14 +199,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     @click.argument("revision", type=str)
     @bind_key_option
     def edit_revision(bind_key: Optional[str], revision: str) -> None:  # pyright: ignore[reportUnusedFunction]
-        """Edit revision script with system editor."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule(f"[yellow]Opening revision {revision} in editor[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.edit(revision=revision)
+        pass
 
     @database_group.command(
         name="ensure-version",
@@ -286,14 +208,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     @bind_key_option
     @click.option("--sql", is_flag=True, default=False, help="Generate SQL output instead of executing")
     def ensure_version_table(bind_key: Optional[str], sql: bool) -> None:  # pyright: ignore[reportUnusedFunction]
-        """Ensure alembic version table exists."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Ensuring version table exists[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.ensure_version(sql=sql)
+        pass
 
     @database_group.command(
         name="heads",
@@ -308,14 +223,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
         help="Resolve dependencies between heads",
     )
     def show_heads(bind_key: Optional[str], verbose: bool, resolve_dependencies: bool) -> None:  # pyright: ignore[reportUnusedFunction]
-        """Show current heads."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Showing current heads[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.heads(verbose=verbose, resolve_dependencies=resolve_dependencies)
+        pass
 
     @database_group.command(
         name="history",
@@ -341,18 +249,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
         rev_range: Optional[str],
         indicate_current: bool,
     ) -> None:
-        """Show revision history."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Showing revision history[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.history(
-            rev_range=rev_range,
-            verbose=verbose,
-            indicate_current=indicate_current,
-        )
+        pass
 
     @database_group.command(
         name="merge",
@@ -372,25 +269,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
         rev_id: Optional[str],
         no_prompt: bool,
     ) -> None:
-        """Merge revisions (resolves multiple heads)."""
-        from rich.prompt import Prompt
-
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Merging revisions[/]", align="left")
-
-        if message is None:
-            message = "merge revisions" if no_prompt else Prompt.ask("Enter merge message")
-
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.merge(
-            revisions=revisions,
-            message=message,
-            branch_label=branch_label,
-            rev_id=rev_id,
-        )
+        pass
 
     @database_group.command(
         name="show",
@@ -399,14 +278,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     @click.argument("revision", type=str)
     @bind_key_option
     def show_revision(bind_key: Optional[str], revision: str) -> None:  # pyright: ignore[reportUnusedFunction]
-        """Show details of a specific revision."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule(f"[yellow]Showing revision {revision}[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.show(rev=revision)
+        pass
 
     @database_group.command(
         name="branches",
@@ -415,14 +287,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     @bind_key_option
     @verbose_option
     def show_branches(bind_key: Optional[str], verbose: bool) -> None:  # pyright: ignore[reportUnusedFunction]
-        """Show branch points."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Showing branch points[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.branches(verbose=verbose)
+        pass
 
     @database_group.command(
         name="list-templates",
@@ -430,14 +295,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     )
     @bind_key_option
     def list_init_templates(bind_key: Optional[str]) -> None:  # pyright: ignore[reportUnusedFunction]
-        """List available initialization templates."""
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Available templates[/]", align="left")
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.list_templates()
+        pass
 
     @database_group.command(
         name="init",
@@ -455,22 +313,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
     def init_alembic(  # pyright: ignore[reportUnusedFunction]
         bind_key: Optional[str], directory: Optional[str], multidb: bool, package: bool, no_prompt: bool
     ) -> None:
-        """Initialize the database migrations."""
-        from rich.prompt import Confirm
-
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Initializing database migrations.", align="left")
-        input_confirmed = (
-            True if no_prompt else Confirm.ask("[bold]Are you sure you want initialize migrations for the project?[/]")
-        )
-        if input_confirmed:
-            configs = [get_config_by_bind_key(ctx, bind_key)] if bind_key is not None else ctx.obj["configs"]
-            for config in configs:
-                directory = config.alembic_config.script_location if directory is None else directory
-                alembic_commands = AlembicCommands(sqlalchemy_config=config)
-                alembic_commands.init(directory=cast("str", directory), multidb=multidb, package=package)
+        pass
 
     @database_group.command(
         name="make-migrations",
@@ -502,53 +345,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
         rev_id: Optional[str],
         no_prompt: bool,
     ) -> None:
-        """Create a new database revision."""
-        from rich.prompt import Prompt
-
-        from advanced_alchemy.alembic.commands import AlembicCommands
-
-        def process_revision_directives(
-            context: "MigrationContext",  # noqa: ARG001
-            revision: tuple[str],  # noqa: ARG001
-            directives: list["MigrationScript"],
-        ) -> None:
-            """Handle revision directives."""
-            if autogenerate and cast("UpgradeOps", directives[0].upgrade_ops).is_empty():
-                console.rule(
-                    "[magenta]The generation of a migration file is being skipped because it would result in an empty file.",
-                    style="magenta",
-                    align="left",
-                )
-                console.rule(
-                    "[magenta]More information can be found here. https://alembic.sqlalchemy.org/en/latest/autogenerate.html#what-does-autogenerate-detect-and-what-does-it-not-detect",
-                    style="magenta",
-                    align="left",
-                )
-                console.rule(
-                    "[magenta]If you intend to create an empty migration file, use the --no-autogenerate option.",
-                    style="magenta",
-                    align="left",
-                )
-                directives.clear()
-
-        ctx = cast("click.Context", click.get_current_context())
-        console.rule("[yellow]Starting database upgrade process[/]", align="left")
-        if message is None:
-            message = "autogenerated" if no_prompt else Prompt.ask("Please enter a message describing this revision")
-
-        sqlalchemy_config = get_config_by_bind_key(ctx, bind_key)
-        alembic_commands = AlembicCommands(sqlalchemy_config=sqlalchemy_config)
-        alembic_commands.revision(
-            message=message,
-            autogenerate=autogenerate,
-            sql=sql,
-            head=head,
-            splice=splice,
-            branch_label=branch_label,
-            version_path=version_path,
-            rev_id=rev_id,
-            process_revision_directives=process_revision_directives,  # type: ignore[arg-type]
-        )
+        pass
 
     @database_group.command(name="drop-all", help="Drop all tables from the database.")
     @bind_key_option
@@ -570,9 +367,7 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
         async def _drop_all(
             configs: "Sequence[Union[SQLAlchemyAsyncConfig, SQLAlchemySyncConfig]]",
         ) -> None:
-            for config in configs:
-                engine = config.get_engine()
-                await drop_all(engine, config.alembic_config.version_table_name, metadata_registry.get(config.bind_key))
+            pass
 
         if input_confirmed:
             configs = [get_config_by_bind_key(ctx, bind_key)] if bind_key is not None else ctx.obj["configs"]
@@ -597,43 +392,6 @@ def add_migration_commands(database_group: Optional["Group"] = None) -> "Group":
         required=False,
     )
     def dump_table_data(bind_key: Optional[str], table_names: tuple[str, ...], dump_dir: Path) -> None:  # pyright: ignore[reportUnusedFunction]
-        """Dump table data to JSON files."""
-        from anyio import run
-        from rich.prompt import Confirm
-
-        from advanced_alchemy.alembic.utils import dump_tables
-        from advanced_alchemy.base import metadata_registry, orm_registry
-
-        ctx = cast("click.Context", click.get_current_context())
-        all_tables = "*" in table_names
-
-        if all_tables and not Confirm.ask(
-            "[yellow bold]You have specified '*'. Are you sure you want to dump all tables from the database?",
-        ):
-            return console.rule("[red bold]No data was dumped.", style="red", align="left")
-
-        async def _dump_tables() -> None:
-            configs = [get_config_by_bind_key(ctx, bind_key)] if bind_key is not None else ctx.obj["configs"]
-            for config in configs:
-                target_tables = set(metadata_registry.get(config.bind_key).tables)
-
-                if not all_tables:
-                    for table_name in set(table_names) - target_tables:
-                        console.rule(
-                            f"[red bold]Skipping table '{table_name}' because it is not available in the default registry",
-                            style="red",
-                            align="left",
-                        )
-                    target_tables.intersection_update(table_names)
-                else:
-                    console.rule("[yellow bold]Dumping all tables", style="yellow", align="left")
-
-                models = [
-                    mapper.class_ for mapper in orm_registry.mappers if mapper.class_.__table__.name in target_tables
-                ]
-                await dump_tables(dump_dir, config.get_session(), models)
-                console.rule("[green bold]Data dump complete", align="left")
-
-        return run(_dump_tables)
+        pass
 
     return database_group

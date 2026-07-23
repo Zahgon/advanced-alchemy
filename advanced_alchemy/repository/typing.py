@@ -103,7 +103,7 @@ Examples:
 
 
 class _MISSING:
-    """Placeholder for missing values."""
+    pass
 
 
 MISSING = _MISSING()

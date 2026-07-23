@@ -23,11 +23,6 @@ __all__ = ("EngineConfig",)
 
 @dataclass
 class EngineConfig:
-    """Configuration for SQLAlchemy's Engine.
-
-    This class provides configuration options for SQLAlchemy engine creation.
-    See: https://docs.sqlalchemy.org/en/20/core/engines.html
-    """
 
     connect_args: "Union[dict[Any, Any], EmptyType]" = Empty
     """A dictionary of arguments which will be passed directly to the DBAPI's ``connect()`` method as keyword arguments.

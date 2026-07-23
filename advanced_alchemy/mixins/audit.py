@@ -7,7 +7,6 @@ from advanced_alchemy.types import DateTimeUTC
 
 @declarative_mixin
 class AuditColumns:
-    """Created/Updated At Fields Mixin."""
 
     created_at: Mapped[datetime.datetime] = mapped_column(
         DateTimeUTC(timezone=True),
@@ -25,6 +24,4 @@ class AuditColumns:
 
     @validates("created_at", "updated_at")
     def validate_tz_info(self, _: str, value: datetime.datetime) -> datetime.datetime:
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=datetime.timezone.utc)
-        return value
+        pass

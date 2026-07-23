@@ -1,4 +1,3 @@
-"""Null cache region implementation for when dogpile.cache is not installed."""
 
 from collections.abc import Awaitable
 from typing import Any, Callable, Optional, Protocol, TypeVar
@@ -14,10 +13,6 @@ T = TypeVar("T")
 
 
 class SyncCacheRegionProtocol(Protocol):
-    """Protocol defining the synchronous cache region interface used by CacheManager.
-
-    This protocol is compatible with both dogpile.cache.CacheRegion and NullRegion.
-    """
 
     def get(self, key: str, expiration_time: Optional[int] = None) -> Any: ...
 
@@ -44,11 +39,6 @@ class SyncCacheRegionProtocol(Protocol):
 
 
 class AsyncCacheRegionProtocol(Protocol):
-    """Protocol defining the asynchronous cache region interface.
-
-    This protocol defines async versions of cache region operations,
-    suitable for use with native async cache backends.
-    """
 
     async def get(self, key: str, expiration_time: Optional[int] = None) -> Any: ...
 
@@ -75,11 +65,6 @@ class AsyncCacheRegionProtocol(Protocol):
 
 
 class _NoValue:
-    """Sentinel value to indicate a cache miss.
-
-    This is compatible with ``dogpile.cache.api.NO_VALUE`` and is used
-    when dogpile.cache is not installed to maintain API compatibility.
-    """
 
     __slots__ = ()
 
@@ -91,14 +76,6 @@ NO_VALUE: Any = _NoValue()
 
 
 class NullRegion:
-    """A no-op cache region that provides the same interface as dogpile.cache.CacheRegion.
-
-    This class is used when dogpile.cache is not installed or when caching
-    is disabled. All operations are no-ops that don't actually cache anything.
-
-    The interface matches the subset of dogpile.cache.CacheRegion methods
-    that are used by the CacheManager.
-    """
 
     __slots__ = ()
 
@@ -120,17 +97,7 @@ class NullRegion:
         creator: Callable[[], T],
         expiration_time: Optional[int] = None,
     ) -> T:
-        """Get or create a value (always calls the creator).
-
-        Args:
-            key: The cache key.
-            creator: Function to create the value.
-            expiration_time: Ignored.
-
-        Returns:
-            The result of calling the creator function.
-        """
-        return creator()
+        pass
 
     def set(self, key: str, value: Any) -> None:
         """Set a value in the cache (no-op).

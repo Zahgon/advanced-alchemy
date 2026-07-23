@@ -1,23 +1,3 @@
-"""SQLAlchemy filter constructs for advanced query operations.
-
-This module provides a comprehensive collection of filter datastructures designed to
-enhance SQLAlchemy query construction. It implements type-safe, reusable filter patterns
-for common database query operations.
-
-Features:
-    Type-safe filter construction, datetime range filtering, collection-based filtering,
-    pagination support, search operations, and customizable ordering.
-
-Note:
-    All filter classes implement the :class:`StatementFilter` ABC, ensuring consistent
-    interface across different filter types.
-
-See Also:
-    - :class:`sqlalchemy.sql.expression.Select`: Core SQLAlchemy select expression
-    - :class:`sqlalchemy.orm.Query`: SQLAlchemy ORM query interface
-    - :mod:`advanced_alchemy.base`: Base model definitions
-
-"""
 
 import datetime
 import logging
@@ -110,7 +90,6 @@ StatementTypeT = TypeVar(
 logger = logging.getLogger("advanced_alchemy")
 
 
-# Define TypedDicts for filter and logical maps
 class FilterMap(TypedDict):
     before_after: "type[BeforeAfter]"
     on_before_after: "type[OnBeforeAfter]"
@@ -136,12 +115,6 @@ class LogicalOperatorMap(TypedDict):
 
 
 class StatementFilter(ABC):
-    """Abstract base class for SQLAlchemy statement filters.
-
-    This class defines the interface for all filter types in the system. Each filter
-    implementation must provide a method to append its filtering logic to an existing
-    SQLAlchemy statement.
-    """
 
     @abstractmethod
     def append_to_statement(
@@ -188,18 +161,6 @@ class StatementFilter(ABC):
 
 @dataclass
 class BeforeAfter(StatementFilter):
-    """DateTime range filter with exclusive bounds.
-
-    This filter creates date/time range conditions using < and > operators,
-    excluding the boundary values.
-
-    If either `before` or `after` is None, that boundary condition is not applied.
-
-    See Also:
-    ---------
-        :class:`OnBeforeAfter` : Inclusive datetime range filtering
-
-    """
 
     field_name: FilterFieldName
     """Field name, model attribute, or func expression."""
@@ -233,19 +194,6 @@ class BeforeAfter(StatementFilter):
 
 @dataclass
 class OnBeforeAfter(StatementFilter):
-    """DateTime range filter with inclusive bounds.
-
-    This filter creates date/time range conditions using <= and >= operators,
-    including the boundary values.
-
-    If either `on_or_before` or `on_or_after` is None, that boundary condition
-    is not applied.
-
-    See Also:
-    ---------
-        :class:`BeforeAfter` : Exclusive datetime range filtering
-
-    """
 
     field_name: FilterFieldName
     """Field name, model attribute, or func expression."""
@@ -278,22 +226,11 @@ class OnBeforeAfter(StatementFilter):
 
 
 class InAnyFilter(StatementFilter, ABC):
-    """Base class for filters using IN or ANY operators.
-
-    This abstract class provides common functionality for filters that check
-    membership in a collection using either the SQL IN operator or the ANY operator.
-    """
+    pass
 
 
 @dataclass
 class CollectionFilter(InAnyFilter, Generic[T]):
-    """Data required to construct a WHERE ... IN (...) clause.
-
-    This filter restricts records based on a field's presence in a collection of values.
-
-    The filter supports both ``IN`` and ``ANY`` operators for collection membership testing.
-    Use ``prefer_any=True`` in ``append_to_statement`` to use the ``ANY`` operator.
-    """
 
     field_name: FilterFieldName
     """Field name, model attribute, or func expression."""
@@ -328,7 +265,6 @@ class CollectionFilter(InAnyFilter, Generic[T]):
         if self.values is None:
             return statement
         if not self.values:
-            # Return empty result set by forcing a false condition
             return cast("StatementTypeT", statement.where(text("1=-1")))
         if prefer_any:
             return cast("StatementTypeT", statement.where(any_(self.values) == field))  # type: ignore[arg-type]
@@ -337,15 +273,11 @@ class CollectionFilter(InAnyFilter, Generic[T]):
 
 @dataclass
 class ChoicesFilter(CollectionFilter[T]):
-    """Filter records whose field matches one of a fixed set of choices."""
+    pass
 
 
 @dataclass
 class BooleanFilter(StatementFilter):
-    """Filter records by a boolean field value.
-
-    If ``value`` is ``None``, the statement is returned unchanged.
-    """
 
     field_name: "Union[str, ColumnElement[Any], InstrumentedAttribute[Any]]"
     """Field name, model attribute, or func expression."""
@@ -362,22 +294,6 @@ class BooleanFilter(StatementFilter):
 
 @dataclass
 class NotInCollectionFilter(InAnyFilter, Generic[T]):
-    """Data required to construct a WHERE ... NOT IN (...) clause.
-
-    This filter restricts records based on a field's absence in a collection of values.
-
-    The filter supports both ``NOT IN`` and ``!= ANY`` operators for collection exclusion.
-    Use ``prefer_any=True`` in ``append_to_statement`` to use the ``ANY`` operator.
-
-    Parameters
-    ----------
-    field_name : str
-        Name of the model attribute to filter on
-    values : abc.Collection[T] | None
-        Values for the ``NOT IN`` clause. If this is None or empty,
-        the filter is not applied.
-
-    """
 
     field_name: FilterFieldName
     """Field name, model attribute, or func expression."""
@@ -409,7 +325,6 @@ class NotInCollectionFilter(InAnyFilter, Generic[T]):
         """
         field = self._get_instrumented_attr(model, self.field_name)
         if not self.values:
-            # If None or empty, we do not modify the statement
             return statement
         if prefer_any:
             return cast("StatementTypeT", statement.where(any_(self.values) != field))  # type: ignore[arg-type]
@@ -418,39 +333,6 @@ class NotInCollectionFilter(InAnyFilter, Generic[T]):
 
 @dataclass
 class NullFilter(StatementFilter):
-    """Filter for NULL values (IS NULL).
-
-    This filter creates IS NULL conditions for database fields.
-    Use this to find records where a field has no value.
-
-    Example:
-        Basic NULL filtering::
-
-            from advanced_alchemy.filters import NullFilter
-
-            # Find records where email_verified_at is NULL
-            null_filter = NullFilter("email_verified_at")
-            unverified = await repo.get_many(null_filter)
-
-        With multiple filters::
-
-            from advanced_alchemy.filters import (
-                NullFilter,
-                CollectionFilter,
-            )
-
-            # Find unverified users in specific roles
-            filters = [
-                NullFilter("email_verified_at"),
-                CollectionFilter("role", ["admin", "moderator"]),
-            ]
-            results = await repo.get_many(*filters)
-
-    See Also:
-        - :class:`NotNullFilter`: Filter for NOT NULL values
-        - :class:`CollectionFilter`: Filter by collection membership
-        - :meth:`sqlalchemy.sql.expression.ColumnOperators.is_`: IS NULL operator
-    """
 
     field_name: FilterFieldName
     """Field name, model attribute, or func expression."""
@@ -471,39 +353,6 @@ class NullFilter(StatementFilter):
 
 @dataclass
 class NotNullFilter(StatementFilter):
-    """Filter for NOT NULL values (IS NOT NULL).
-
-    This filter creates IS NOT NULL conditions for database fields.
-    Use this to find records where a field has a value.
-
-    Example:
-        Basic NOT NULL filtering::
-
-            from advanced_alchemy.filters import NotNullFilter
-
-            # Find records where email_verified_at is NOT NULL
-            not_null_filter = NotNullFilter("email_verified_at")
-            verified = await repo.get_many(not_null_filter)
-
-        With multiple filters::
-
-            from advanced_alchemy.filters import (
-                NotNullFilter,
-                CollectionFilter,
-            )
-
-            # Find verified users in specific roles
-            filters = [
-                NotNullFilter("email_verified_at"),
-                CollectionFilter("role", ["admin", "moderator"]),
-            ]
-            results = await repo.get_many(*filters)
-
-    See Also:
-        - :class:`NullFilter`: Filter for NULL values
-        - :class:`CollectionFilter`: Filter by collection membership
-        - :meth:`sqlalchemy.sql.expression.ColumnOperators.is_not`: IS NOT NULL operator
-    """
 
     field_name: FilterFieldName
     """Field name, model attribute, or func expression."""
@@ -523,28 +372,11 @@ class NotNullFilter(StatementFilter):
 
 
 class PaginationFilter(StatementFilter, ABC):
-    """Abstract base class for pagination filters.
-
-    Subclasses should implement pagination logic, such as limit/offset or
-    cursor-based pagination.
-    """
+    pass
 
 
 @dataclass
 class LimitOffset(PaginationFilter):
-    """Limit and offset pagination filter.
-
-    Implements traditional pagination using SQL LIMIT and OFFSET clauses.
-    Only applies to SELECT statements; other statement types are returned unmodified.
-
-    Note:
-        This filter only modifies SELECT statements. For other statement types
-        (UPDATE, DELETE), the statement is returned unchanged.
-
-    See Also:
-        - :meth:`sqlalchemy.sql.expression.Select.limit`: SQLAlchemy LIMIT clause
-        - :meth:`sqlalchemy.sql.expression.Select.offset`: SQLAlchemy OFFSET clause
-    """
 
     limit: int
     """Maximum number of rows to return."""
@@ -574,20 +406,6 @@ class LimitOffset(PaginationFilter):
 
 @dataclass
 class OrderBy(StatementFilter):
-    """Order by a specific field.
-
-    Appends an ORDER BY clause to SELECT statements, sorting records by the
-    specified field in ascending or descending order.
-
-    Note:
-        This filter only modifies SELECT statements. For other statement types,
-        the statement is returned unchanged.
-
-    See Also:
-        - :meth:`sqlalchemy.sql.expression.Select.order_by`: SQLAlchemy ORDER BY clause
-        - :meth:`sqlalchemy.sql.expression.ColumnElement.asc`: Ascending order
-        - :meth:`sqlalchemy.sql.expression.ColumnElement.desc`: Descending order
-    """
 
     field_name: FilterFieldName
     """Field name, model attribute, or func expression (e.g., ``func.random()``)."""
@@ -621,20 +439,6 @@ class OrderBy(StatementFilter):
 
 @dataclass
 class SearchFilter(StatementFilter):
-    """Case-sensitive or case-insensitive substring matching filter.
-
-    Implements text search using SQL LIKE or ILIKE operators. Can search across
-    multiple fields using OR conditions.
-
-    Note:
-        The search pattern automatically adds wildcards before and after the search
-        value, equivalent to SQL pattern '%value%'.
-
-    See Also:
-        - :class:`.NotInSearchFilter`: Opposite filter using NOT LIKE/ILIKE
-        - :meth:`sqlalchemy.sql.expression.ColumnOperators.like`: Case-sensitive LIKE
-        - :meth:`sqlalchemy.sql.expression.ColumnOperators.ilike`: Case-insensitive LIKE
-    """
 
     field_name: Union[str, set[str]]
     """Name or set of names of model attributes to search on."""
@@ -670,12 +474,7 @@ class SearchFilter(StatementFilter):
 
     @property
     def normalized_field_names(self) -> set[str]:
-        """Convert field_name to a set if it's a single string.
-
-        Returns:
-            set[str]: Set of field names to be searched
-        """
-        return {self.field_name} if isinstance(self.field_name, str) else self.field_name
+        pass
 
     def get_search_clauses(self, model: type[ModelT]) -> list[BinaryExpression[bool]]:
         """Generate the LIKE/ILIKE clauses for all specified fields.
@@ -721,7 +520,6 @@ class SearchFilter(StatementFilter):
         return cast("StatementTypeT", statement.where(where_clause))
 
 
-# Regular typed dictionary for operators_map
 operators_map: dict[str, Callable[[Any, Any], ColumnElement[bool]]] = {
     "eq": op.eq,
     "ne": op.ne,
@@ -747,19 +545,6 @@ VALID_OPERATORS = set(operators_map.keys())
 
 @dataclass
 class ComparisonFilter(StatementFilter):
-    """Simple comparison filter for equality and inequality operations.
-
-    This filter applies basic comparison operators (=, !=, >, >=, <, <=) to a field.
-    It provides a generic way to perform common comparison operations.
-
-    Args:
-        field_name: Name of the model attribute to filter on
-        operator: Comparison operator to use (must be one of: 'eq', 'ne', 'gt', 'ge', 'lt', 'le', 'in', 'notin', 'between', 'like', 'ilike', 'startswith', 'istartswith', 'endswith', 'iendswith', 'dateeq')
-        value: Value to compare against
-
-    Raises:
-        ValueError: If an invalid operator is provided
-    """
 
     field_name: FilterFieldName
     """Field name, model attribute, or func expression."""
@@ -794,24 +579,6 @@ class ComparisonFilter(StatementFilter):
 
 @dataclass
 class NotInSearchFilter(SearchFilter):
-    """Filter for excluding records that match a substring.
-
-    Implements negative text search using SQL NOT LIKE or NOT ILIKE operators.
-    Can exclude across multiple fields using AND conditions.
-
-    Args:
-        field_name: Name or set of names of model attributes to search on
-        value: Text to exclude from the field(s)
-        ignore_case: If True, uses NOT ILIKE for case-insensitive matching
-
-    Note:
-        Uses AND for multiple fields, meaning records matching any field will be excluded.
-
-    See Also:
-        - :class:`.SearchFilter`: Opposite filter using LIKE/ILIKE
-        - :meth:`sqlalchemy.sql.expression.ColumnOperators.notlike`: NOT LIKE operator
-        - :meth:`sqlalchemy.sql.expression.ColumnOperators.notilike`: NOT ILIKE operator
-    """
 
     @property
     def _operator(self) -> Callable[..., ColumnElement[bool]]:
@@ -841,53 +608,6 @@ class NotInSearchFilter(SearchFilter):
 
 @dataclass
 class ExistsFilter(StatementFilter):
-    """Filter for EXISTS subqueries.
-
-    This filter creates an EXISTS condition using a list of column expressions.
-    The expressions can be combined using either AND or OR logic. The filter applies
-    a correlated subquery that returns only the rows from the main query that match
-    the specified conditions.
-
-    For example, if searching movies with `Movie.genre == "Action"`, only rows where
-    the genre is "Action" will be returned.
-
-    Parameters
-    ----------
-    values : list[ColumnElement[bool]]
-        values: List of SQLAlchemy column expressions to use in the EXISTS clause
-    operator : Literal["and", "or"], optional
-        operator: If "and", combines conditions with AND, otherwise uses OR. Defaults to "and".
-
-    Example:
-    --------
-        Basic usage with AND conditions::
-
-            from sqlalchemy import select
-            from advanced_alchemy.filters import ExistsFilter
-
-            filter = ExistsFilter(
-                values=[User.email.like("%@example.com%")],
-            )
-            statement = filter.append_to_statement(
-                select(Organization), Organization
-            )
-
-        This will return only organizations where the user's email contains "@example.com".
-
-        Using OR conditions::
-
-            filter = ExistsFilter(
-                values=[User.role == "admin", User.role == "owner"],
-                operator="or",
-            )
-
-        This will return organizations where the user's role is either "admin" OR "owner".
-
-    See Also:
-    --------
-        :class:`NotExistsFilter`: The inverse of this filter
-        :func:`sqlalchemy.sql.expression.exists`: SQLAlchemy EXISTS expression
-    """
 
     values: list[ColumnElement[bool]]
     """List of SQLAlchemy column expressions to use in the EXISTS clause."""
@@ -896,27 +616,11 @@ class ExistsFilter(StatementFilter):
 
     @property
     def _and(self) -> Callable[..., ColumnElement[bool]]:
-        """Access the SQLAlchemy `and_` operator.
-
-        Returns:
-            Callable[..., ColumnElement[bool]]: The `and_` operator for AND conditions
-
-        See Also:
-            :func:`sqlalchemy.sql.expression.and_`: SQLAlchemy AND operator
-        """
-        return and_
+        pass
 
     @property
     def _or(self) -> Callable[..., ColumnElement[bool]]:
-        """Access the SQLAlchemy `or_` operator.
-
-        Returns:
-            Callable[..., ColumnElement[bool]]: The `or_` operator for OR conditions
-
-        See Also:
-            :func:`sqlalchemy.sql.expression.or_`: SQLAlchemy OR operator
-        """
-        return or_
+        pass
 
     def _get_combined_conditions(self) -> ColumnElement[bool]:
         """Combine the filter conditions using the specified operator.
@@ -939,17 +643,11 @@ class ExistsFilter(StatementFilter):
             ColumnElement[bool]:
                 A correlated EXISTS expression for use in a WHERE clause
         """
-        # Handle empty values list case
         if not self.values:
-            # Use explicitly imported 'false' from sqlalchemy
-            # Return SQLAlchemy FALSE expression
             return false()
 
-        # Combine all values with AND or OR (using the operator specified in the filter)
-        # This creates a single boolean expression from multiple conditions
         combined_conditions = self._get_combined_conditions()
 
-        # Create a correlated subquery with the combined conditions
         try:
             subquery = select(1).where(combined_conditions)
             correlated_subquery = subquery.correlate(model.__table__)
@@ -970,62 +668,12 @@ class ExistsFilter(StatementFilter):
             StatementTypeT:
                 Modified statement with EXISTS condition
         """
-        # We apply the exists clause regardless of whether self.values is empty,
-        # as get_exists_clause handles the empty case by returning false().
         exists_clause = self.get_exists_clause(model)
         return cast("StatementTypeT", statement.where(exists_clause))
 
 
 @dataclass
 class NotExistsFilter(StatementFilter):
-    """Filter for NOT EXISTS subqueries.
-
-    This filter creates a NOT EXISTS condition using a list of column expressions.
-    The expressions can be combined using either AND or OR logic. The filter applies
-    a correlated subquery that returns only the rows from the main query that DO NOT
-    match the specified conditions.
-
-    For example, if searching movies with `Movie.genre == "Action"`, only rows where
-    the genre is NOT "Action" will be returned.
-
-    Parameters
-    ----------
-    values : list[ColumnElement[bool]]
-        values: List of SQLAlchemy column expressions to use in the NOT EXISTS clause
-    operator : Literal["and", "or"], optional
-        operator: If "and", combines conditions with AND, otherwise uses OR. Defaults to "and".
-
-    Example:
-    --------
-        Basic usage with AND conditions::
-
-            from sqlalchemy import select
-            from advanced_alchemy.filters import NotExistsFilter
-
-            filter = NotExistsFilter(
-                values=[User.email.like("%@example.com%")],
-            )
-            statement = filter.append_to_statement(
-                select(Organization), Organization
-            )
-
-        This will return only organizations where the user's email does NOT contain "@example.com".
-
-        Using OR conditions::
-
-            filter = NotExistsFilter(
-                values=[User.role == "admin", User.role == "owner"],
-                operator="or",
-            )
-
-        This will return organizations where the user's role is NEITHER "admin" NOR "owner".
-
-    See Also:
-    --------
-        :class:`ExistsFilter`: The inverse of this filter
-        :func:`sqlalchemy.sql.expression.not_`: SQLAlchemy NOT operator
-        :func:`sqlalchemy.sql.expression.exists`: SQLAlchemy EXISTS expression
-    """
 
     values: list[ColumnElement[bool]]
     """List of SQLAlchemy column expressions to use in the NOT EXISTS clause."""
@@ -1034,27 +682,11 @@ class NotExistsFilter(StatementFilter):
 
     @property
     def _and(self) -> Callable[..., ColumnElement[bool]]:
-        """Access the SQLAlchemy `and_` operator.
-
-        Returns:
-            Callable[..., ColumnElement[bool]]: The `and_` operator for AND conditions
-
-        See Also:
-            :func:`sqlalchemy.sql.expression.and_`: SQLAlchemy AND operator
-        """
-        return and_
+        pass
 
     @property
     def _or(self) -> Callable[..., ColumnElement[bool]]:
-        """Access the SQLAlchemy `or_` operator.
-
-        Returns:
-            Callable[..., ColumnElement[bool]]: The `or_` operator for OR conditions
-
-        See Also:
-            :func:`sqlalchemy.sql.expression.or_`: SQLAlchemy OR operator
-        """
-        return or_
+        pass
 
     def _get_combined_conditions(self) -> ColumnElement[bool]:
         op = self._and if self.operator == "and" else self._or
@@ -1072,12 +704,9 @@ class NotExistsFilter(StatementFilter):
             ColumnElement[bool]:
                 A correlated NOT EXISTS expression for use in a WHERE clause
         """
-        # Handle empty values list case
         if not self.values:
-            # Return SQLAlchemy TRUE expression
             return true()
 
-        # Combine conditions and create correlated subquery
         combined_conditions = self._get_combined_conditions()
         subquery = select(1).where(combined_conditions)
         correlated_subquery = subquery.correlate(model.__table__)
@@ -1096,19 +725,12 @@ class NotExistsFilter(StatementFilter):
             StatementTypeT:
                 Modified statement with NOT EXISTS condition
         """
-        # We apply the exists clause regardless of whether self.values is empty,
-        # as get_exists_clause handles the empty case by returning true.
         exists_clause = self.get_exists_clause(model)
         return cast("StatementTypeT", statement.where(exists_clause))
 
 
 @dataclass
 class FilterGroup(StatementFilter):
-    """A group of filters combined with a logical operator.
-
-    This class combines multiple filters with a logical operator (AND/OR).
-    It provides a way to create complex nested filter conditions.
-    """
 
     logical_operator: Callable[..., ColumnElement[bool]]
     """Logical operator to combine the filters."""
@@ -1132,18 +754,13 @@ class FilterGroup(StatementFilter):
         if not self.filters:
             return statement
 
-        # Create a list of expressions from each filter
         expressions = []
         for filter_obj in self.filters:
-            # Each filter needs to be applied to a clean version of the statement
-            # to get just its expression
             filter_statement = filter_obj.append_to_statement(select(), model)
-            # Extract the whereclause from the filter's statement
             if hasattr(filter_statement, "whereclause") and filter_statement.whereclause is not None:
                 expressions.append(filter_statement.whereclause)  # pyright: ignore
 
         if expressions:
-            # Combine all expressions with the logical operator
             combined = self.logical_operator(*expressions)
             return cast("StatementTypeT", statement.where(combined))
         return statement
@@ -1151,17 +768,10 @@ class FilterGroup(StatementFilter):
 
 @dataclass
 class MultiFilter(StatementFilter):
-    """Apply multiple filters to a query based on a JSON/dict input.
-
-    This filter provides a way to construct complex filter trees from
-    a structured dictionary input, supporting nested logical groups and
-    various filter types.
-    """
 
     filters: dict[str, Any]
     """JSON/dict structure representing the filters."""
 
-    # TypedDict class variables
     _filter_map: ClassVar[FilterMap] = {
         "before_after": BeforeAfter,
         "on_before_after": OnBeforeAfter,
@@ -1203,14 +813,12 @@ class MultiFilter(StatementFilter):
         for filter_type, conditions in self.filters.items():
             operator = self._logical_map.get(filter_type)
             if operator and isinstance(conditions, list):
-                # Create filters from the conditions
                 valid_filters = []
                 for cond in conditions:  # pyright: ignore
                     filter_instance = self._create_filter(cond)  # pyright: ignore
                     if filter_instance is not None:
                         valid_filters.append(filter_instance)  # pyright: ignore
 
-                # Only create a filter group if we have valid filters
                 if valid_filters:
                     filter_group = FilterGroup(
                         logical_operator=operator,  # type: ignore
@@ -1228,11 +836,9 @@ class MultiFilter(StatementFilter):
         Returns:
             Optional[StatementFilter]: Filter instance if successfully created, None otherwise
         """
-        # Check if condition is a nested logical group
         logical_keys = set(self._logical_map.keys())
         intersect = logical_keys.intersection(condition.keys())
         if intersect:
-            # It's a nested filter group
             for key in intersect:
                 operator = self._logical_map.get(key)
                 if operator and isinstance(condition.get(key), list):
@@ -1245,13 +851,11 @@ class MultiFilter(StatementFilter):
                     if nested_filters:
                         return FilterGroup(logical_operator=operator, filters=nested_filters)  # type: ignore
         else:
-            # Regular filter
             filter_type = condition.get("type")
             if filter_type is not None and isinstance(filter_type, str):
                 filter_class = self._filter_map.get(filter_type)
                 if filter_class is not None:
                     try:
-                        # Create a copy of the condition without the type key
                         filter_args = {k: v for k, v in condition.items() if k != "type"}
                         return filter_class(**filter_args)  # type: ignore
                     except Exception:  # noqa: BLE001
@@ -1259,7 +863,6 @@ class MultiFilter(StatementFilter):
         return None
 
 
-# Define FilterTypes using direct class references
 FilterTypes: TypeAlias = Union[
     BeforeAfter,
     OnBeforeAfter,

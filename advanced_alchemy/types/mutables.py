@@ -8,18 +8,6 @@ T = TypeVar("T", bound="Any")
 
 
 class MutableList(SQLMutableList[T]):  # pragma: no cover
-    """A list type that implements :class:`Mutable`.
-
-    The :class:`MutableList` object implements a list that will
-    emit change events to the underlying mapping when the contents of
-    the list are altered, including when values are added or removed.
-
-    This is a replication of default Mutablelist provide by SQLAlchemy.
-    The difference here is the properties _removed which keep every element
-    removed from the list in order to be able to delete them after commit
-    and keep them when session rolled back.
-
-    """
 
     def __init__(self, *args: "Any", **kwargs: "Any") -> None:
         super().__init__(*args, **kwargs)
@@ -28,19 +16,12 @@ class MutableList(SQLMutableList[T]):  # pragma: no cover
 
     @classmethod
     def coerce(cls, key: "Any", value: "Any") -> "Any":  # pragma: no cover
-        if not isinstance(value, MutableList):
-            if isinstance(value, list):
-                return MutableList[T](value)
-            # this call will raise ValueError
-            return Mutable.coerce(key, value)
-        return cast("MutableList[T]", value)
+        pass
 
     @no_type_check
     def __reduce_ex__(self, proto: int) -> "tuple[type[MutableList[T]], tuple[list[T]]]":  # pragma: no cover
         return self.__class__, (list(self),)
 
-    # needed for backwards compatibility with
-    # older pickles
     def __getstate__(self) -> "tuple[list[T], set[T]]":  # pragma: no cover
         return list(self), self._pending_removed
 
@@ -103,9 +84,7 @@ class MutableList(SQLMutableList[T]):  # pragma: no cover
         self.changed()
 
     def reverse(self) -> None:
-        list.reverse(self)  # pyright: ignore[reportUnknownMemberType]
-        self.changed()
+        pass
 
     def _finalize_pending(self) -> None:
-        """Finalize pending changes by clearing the pending append list."""
-        self._pending_append.clear()
+        pass

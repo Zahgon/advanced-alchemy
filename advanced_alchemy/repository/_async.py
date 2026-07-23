@@ -83,7 +83,6 @@ POSTGRES_VERSION_SUPPORTING_MERGE: Final = 15
 
 @runtime_checkable
 class SQLAlchemyAsyncRepositoryProtocol(FilterableRepositoryProtocol[ModelT], Protocol[ModelT]):
-    """Base Protocol"""
 
     id_attribute: str
     match_fields: Optional[Union[List[str], str]] = None
@@ -435,13 +434,6 @@ class SQLAlchemyAsyncRepositoryProtocol(FilterableRepositoryProtocol[ModelT], Pr
 
 @runtime_checkable
 class SQLAlchemyAsyncSlugRepositoryProtocol(SQLAlchemyAsyncRepositoryProtocol[ModelT], Protocol[ModelT]):
-    """Protocol for SQLAlchemy repositories that support slug-based operations.
-
-    Extends the base repository protocol to add slug-related functionality.
-
-    Type Parameters:
-        ModelT: The SQLAlchemy model type this repository handles.
-    """
 
     async def get_by_slug(
         self,
@@ -486,17 +478,6 @@ class SQLAlchemyAsyncSlugRepositoryProtocol(SQLAlchemyAsyncRepositoryProtocol[Mo
 
 
 class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], FilterableRepository[ModelT]):
-    """Async SQLAlchemy repository implementation.
-
-    Provides a complete implementation of async database operations using SQLAlchemy,
-    including CRUD operations, filtering, and relationship loading.
-
-    Type Parameters:
-        ModelT: The SQLAlchemy model type this repository handles.
-
-    .. seealso::
-        :class:`~advanced_alchemy.repository._util.FilterableRepository`
-    """
 
     id_attribute: str = "id"
     """Name of the unique identifier for the model."""
@@ -591,11 +572,8 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         self.statement = select(self.model_type) if statement is None else statement
         self._dialect = self.session.bind.dialect if self.session.bind is not None else self.session.get_bind().dialect
         self._prefer_any = any(self._dialect.name == engine_type for engine_type in self.prefer_any_dialects or ())
-        # Cache manager: from explicit param or session.info (set by SQLAlchemyAsyncConfig)
         self._cache_manager = cache_manager if cache_manager is not None else session.info.get("cache_manager")
-        # Default bind group for all operations (can be overridden per-method)
         self._bind_group = bind_group
-        # Cache primary key columns for composite key support
         self._pk_columns, self._pk_attr_names = get_primary_key_info(self.model_type)
 
     def _get_uniquify(self, uniquify: Optional[bool] = None) -> bool:
@@ -638,7 +616,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         if self._cache_manager is not None:
             from advanced_alchemy._listeners import get_cache_tracker
 
-            # Check if model_type has __tablename__ (may not exist in mock scenarios)
             model_name = getattr(self.model_type, "__tablename__", None)
             if model_name is None:
                 return
@@ -647,63 +624,10 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
                 tracker.add_invalidation(cast("str", model_name), entity_id, bind_group)
 
     def _type_must_use_in_instead_of_any(self, matched_values: "List[Any]", field_type: "Any" = None) -> bool:
-        """Determine if field.in_() should be used instead of any_() for compatibility.
-
-        Uses SQLAlchemy's type introspection to detect types that may have DBAPI
-        serialization issues with the ANY() operator. Checks if actual values match
-        the column's expected python_type - mismatches indicate complex types that
-        need the safer IN() operator. Falls back to Python type checking when
-        SQLAlchemy type information is unavailable.
-
-        Args:
-            matched_values: Values to be used in the filter
-            field_type: Optional SQLAlchemy TypeEngine from the column
-
-        Returns:
-            bool: True if field.in_() should be used instead of any_()
-        """
-        if not matched_values:
-            return False
-
-        if field_type is not None:
-            try:
-                expected_python_type = getattr(field_type, "python_type", None)
-                if expected_python_type is not None:
-                    for value in matched_values:
-                        if value is not None and not isinstance(value, expected_python_type):
-                            return True
-            except (AttributeError, NotImplementedError):
-                return True
-
-        return any(value is not None and type(value) not in DEFAULT_SAFE_TYPES for value in matched_values)
+        pass
 
     def _get_unique_values(self, values: "List[Any]") -> "List[Any]":
-        """Get unique values from a list, handling unhashable types safely.
-
-        Args:
-            values: List of values to deduplicate
-
-        Returns:
-            list[Any]: List of unique values preserving order
-        """
-        if not values:
-            return []
-
-        try:
-            # Fast path for hashable types
-            seen: set[Any] = set()
-            unique_values: List[Any] = []
-            for value in values:
-                if value not in seen:
-                    unique_values.append(value)
-                    seen.add(value)
-        except TypeError:
-            # Fallback for unhashable types (e.g., dicts from JSONB)
-            unique_values = []
-            for value in values:
-                if value not in unique_values:
-                    unique_values.append(value)
-        return unique_values
+        pass
 
     @staticmethod
     def _get_error_messages(
@@ -748,45 +672,15 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         item: ModelT,
         id_attribute: Optional[Union[str, InstrumentedAttribute[Any]]] = None,
     ) -> ModelT:
-        """Return the ``item`` after the ID is set to the appropriate attribute.
-
-        Args:
-            item_id: Value of ID to be set on instance
-            item: Anything that should have an attribute named as :attr:`id_attribute` value.
-            id_attribute: Allows customization of the unique identifier to use for model fetching.
-                Defaults to `None`, but can reference any surrogate or candidate key for the table.
-
-        Returns:
-            Item with ``item_id`` set to :attr:`id_attribute`
-        """
-        if isinstance(id_attribute, InstrumentedAttribute):
-            id_attribute = id_attribute.key
-        setattr(item, id_attribute if id_attribute is not None else cls.id_attribute, item_id)
-        return item
+        pass
 
     @property
     def pk_attr_names(self) -> tuple[str, ...]:
-        """Get primary key attribute names.
-
-        Returns:
-            Tuple of ORM attribute names for primary key columns.
-        """
-        return self._pk_attr_names
+        pass
 
     @property
     def has_composite_pk(self) -> bool:
-        """Check if model has a composite (multi-column) primary key.
-
-        Returns:
-            True if the model has 2 or more primary key columns, False otherwise.
-
-        Examples:
-            >>> repo.has_composite_pk  # For model with single PK
-            False
-            >>> repo.has_composite_pk  # For model with (user_id, role_id) PK
-            True
-        """
-        return is_composite_pk(self._pk_columns)
+        pass
 
     def _build_pk_filter(self, pk_value: PrimaryKeyType) -> ColumnElement[bool]:
         """Build a WHERE clause for primary key lookup.
@@ -820,14 +714,11 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         pk_columns = self._pk_columns
         pk_attr_names = self._pk_attr_names
 
-        # Fallback for models without mapped primary key (e.g., mock objects)
-        # In this case, use id_attribute for backward compatibility
         if len(pk_columns) == 0:
             id_attr = get_instrumented_attr(self.model_type, self.id_attribute)
             result: ColumnElement[bool] = id_attr == pk_value
             return result
 
-        # Single primary key - accept scalar value only
         if len(pk_columns) == 1:
             if isinstance(pk_value, tuple):
                 msg = (
@@ -882,21 +773,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         return pk_values_present(instance, self._pk_attr_names)
 
     def _normalize_pk_values_to_tuples(self, item_ids: list[PrimaryKeyType]) -> list[tuple[Any, ...]]:
-        """Normalize a list of composite primary key values to tuples.
-
-        Args:
-            item_ids: List of PK values (dicts or tuples).
-
-        Returns:
-            List of tuples with values in PK column order.
-
-        Raises:
-            TypeError: If a value is not a dict or tuple.
-            ValueError: If tuple length doesn't match PK columns, dict is missing keys, or values are None.
-        """
-        pk_attr_names = self._pk_attr_names
-        model_name = self.model_type.__name__
-        return [validate_composite_pk_value(pk_value, pk_attr_names, model_name) for pk_value in item_ids]
+        pass
 
     @staticmethod
     def check_not_found(item_or_none: Optional[ModelT]) -> ModelT:
@@ -929,7 +806,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         loader_options: Optional[LoadSpec],
     ) -> Union[tuple[List[_AbstractLoad], bool], tuple[None, bool]]:
         if loader_options is None:
-            # use the defaults set at initialization
             return self._default_loader_options, self._loader_options_have_wildcards or self._uniquify
         return get_abstract_loader_options(
             loader_options=loader_options,
@@ -986,32 +862,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         error_messages: Optional[Union[ErrorMessages, EmptyType]] = Empty,
         bind_group: Optional[str] = None,
     ) -> Sequence[ModelT]:
-        """Add many `data` to the collection.
-
-        Args:
-            data: list of Instances to be added to the collection.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            bind_group: Optional routing group for multi-master configurations.
-
-        Returns:
-            The added instances.
-        """
-        _ = bind_group  # Reserved for future multi-master routing
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            self.session.add_all(data)
-            await self._flush_or_commit(auto_commit=auto_commit)
-            for datum in data:
-                self._expunge(datum, auto_expunge=auto_expunge)
-            return data
+        pass
 
     async def delete(
         self,
@@ -1078,7 +929,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
             await self.session.delete(instance)
             await self._flush_or_commit(auto_commit=auto_commit)
             self._expunge(instance, auto_expunge=auto_expunge)
-            # Queue cache invalidation (processed on commit)
             self._queue_cache_invalidation(item_id, bind_group)
             return instance
 
@@ -1096,168 +946,11 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> Sequence[ModelT]:
-        """Delete multiple instances identified by ``item_ids``.
-
-        Args:
-            item_ids: List of identifiers of instances to be deleted.
-                For single primary keys, pass a list of scalar values.
-                For composite primary keys, pass a list of tuples (values in column order)
-                or a list of dicts (mapping attribute names to values).
-            auto_expunge: Remove objects from session before returning.
-            auto_commit: Commit objects before returning.
-            id_attribute: Allows customization of the unique identifier to use for model fetching.
-                Defaults to `id`, but can reference any surrogate or candidate key for the table.
-                Note: Only applies to single-column lookups.
-            chunk_size: Allows customization of the ``insertmanyvalues_max_parameters`` setting for the driver.
-                Defaults to `950` if left unset. For composite keys, this is automatically
-                divided by the number of PK columns.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group for multi-master configurations.
-
-        Returns:
-            The deleted instances.
-
-        Examples:
-            # Single primary key
-            >>> deleted = await user_repo.delete_many([1, 2, 3])
-
-            # Composite primary key (tuple format)
-            >>> deleted = await user_role_repo.delete_many(
-            ...     [
-            ...         (1, 5),
-            ...         (1, 6),
-            ...         (2, 5),
-            ...     ]
-            ... )
-
-            # Composite primary key (dict format)
-            >>> deleted = await user_role_repo.delete_many(
-            ...     [
-            ...         {"user_id": 1, "role_id": 5},
-            ...         {"user_id": 1, "role_id": 6},
-            ...     ]
-            ... )
-
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            resolved_bind_group = self._resolve_bind_group(bind_group)
-            if resolved_bind_group:
-                execution_options = dict(execution_options) if execution_options else {}
-                execution_options["bind_group"] = resolved_bind_group
-            execution_options = self._get_execution_options(execution_options)
-            loader_options, _loader_options_have_wildcard = self._get_loader_options(load)
-            instances: List[ModelT] = []
-
-            # Determine if using composite key path or single column path
-            use_composite_path = id_attribute is None and self.has_composite_pk
-
-            if use_composite_path:
-                # Composite primary key path using tuple_().in_()
-                # Adjust chunk size for composite keys (divide by number of PK columns)
-                base_chunk_size = self._get_insertmanyvalues_max_parameters(chunk_size)
-                effective_chunk_size = max(1, base_chunk_size // len(self._pk_columns))
-                normalized_ids = self._normalize_pk_values_to_tuples(item_ids)
-
-                for idx in range(0, len(normalized_ids), effective_chunk_size):
-                    chunk = normalized_ids[idx : min(idx + effective_chunk_size, len(normalized_ids))]
-                    pk_filter = (
-                        or_(
-                            *[and_(*[col == val for col, val in zip(self._pk_columns, pk_tuple)]) for pk_tuple in chunk]
-                        )
-                        if self._dialect.name == "mssql"
-                        else tuple_(*self._pk_columns).in_(chunk)
-                    )
-
-                    if self._dialect.delete_executemany_returning:
-                        returning_delete_stmt = delete(self.model_type).where(pk_filter).returning(self.model_type)
-                        if execution_options:
-                            returning_delete_stmt = returning_delete_stmt.execution_options(**execution_options)
-                        instances.extend(await self.session.scalars(returning_delete_stmt))
-                    else:
-                        # Select first, then delete
-                        select_stmt = select(self.model_type).where(pk_filter)
-                        if loader_options:
-                            select_stmt = select_stmt.options(*loader_options)
-                        if execution_options:
-                            select_stmt = select_stmt.execution_options(**execution_options)
-                        instances.extend(await self.session.scalars(select_stmt))
-
-                        plain_delete_stmt = delete(self.model_type).where(pk_filter)
-                        if execution_options:
-                            plain_delete_stmt = plain_delete_stmt.execution_options(**execution_options)
-                        await self.session.execute(plain_delete_stmt)
-            else:
-                # Single column path (existing behavior)
-                id_attr = get_instrumented_attr(
-                    self.model_type,
-                    id_attribute if id_attribute is not None else self.id_attribute,
-                )
-                if self._prefer_any:
-                    chunk_size = len(item_ids) + 1
-                chunk_size = self._get_insertmanyvalues_max_parameters(chunk_size)
-                for idx in range(0, len(item_ids), chunk_size):
-                    chunk = cast("List[Any]", item_ids[idx : min(idx + chunk_size, len(item_ids))])
-                    if self._dialect.delete_executemany_returning:
-                        instances.extend(
-                            await self.session.scalars(
-                                self._get_delete_many_statement(
-                                    statement_type="delete",
-                                    model_type=self.model_type,
-                                    id_attribute=id_attr,
-                                    id_chunk=chunk,
-                                    supports_returning=self._dialect.delete_executemany_returning,
-                                    loader_options=loader_options,
-                                    execution_options=execution_options,
-                                ),
-                            ),
-                        )
-                    else:
-                        instances.extend(
-                            await self.session.scalars(
-                                self._get_delete_many_statement(
-                                    statement_type="select",
-                                    model_type=self.model_type,
-                                    id_attribute=id_attr,
-                                    id_chunk=chunk,
-                                    supports_returning=self._dialect.delete_executemany_returning,
-                                    loader_options=loader_options,
-                                    execution_options=execution_options,
-                                ),
-                            ),
-                        )
-                        await self.session.execute(
-                            self._get_delete_many_statement(
-                                statement_type="delete",
-                                model_type=self.model_type,
-                                id_attribute=id_attr,
-                                id_chunk=chunk,
-                                supports_returning=self._dialect.delete_executemany_returning,
-                                loader_options=loader_options,
-                                execution_options=execution_options,
-                            ),
-                        )
-            await self._flush_or_commit(auto_commit=auto_commit)
-            for instance in instances:
-                self._expunge(instance, auto_expunge=auto_expunge)
-                # Queue cache invalidation (processed on commit)
-                # Use get_primary_key_value for composite PK support
-                self._queue_cache_invalidation(self.get_primary_key_value(instance), bind_group)
-            return instances
+        pass
 
     @staticmethod
     def _get_insertmanyvalues_max_parameters(chunk_size: Optional[int] = None) -> int:
-        return chunk_size if chunk_size is not None else DEFAULT_INSERTMANYVALUES_MAX_PARAMETERS
+        pass
 
     async def delete_where(
         self,
@@ -1272,79 +965,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Sequence[ModelT]:
-        """Delete instances specified by referenced kwargs and filters.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            sanity_check: When true, the length of selected instances is compared to the deleted row count
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group for multi-master configurations.
-            **kwargs: Arguments to apply to a delete
-
-        Raises:
-            RepositoryError: If the number of deleted rows does not match the number of selected instances
-
-        Returns:
-            The deleted instances.
-
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            resolved_bind_group = self._resolve_bind_group(bind_group)
-            if resolved_bind_group:
-                execution_options = dict(execution_options) if execution_options else {}
-                execution_options["bind_group"] = resolved_bind_group
-            execution_options = self._get_execution_options(execution_options)
-            loader_options, _loader_options_have_wildcard = self._get_loader_options(load)
-            model_type = self.model_type
-            statement = self._get_base_stmt(
-                statement=delete(model_type),
-                loader_options=loader_options,
-                execution_options=execution_options,
-            )
-            statement = self._filter_select_by_kwargs(statement=statement, kwargs=kwargs)
-            statement = self._apply_filters(*filters, statement=statement, apply_pagination=False)
-            instances: List[ModelT] = []
-            if self._dialect.delete_executemany_returning:
-                instances.extend(await self.session.scalars(statement.returning(model_type)))
-            else:
-                instances.extend(
-                    await self.get_many(
-                        *filters,
-                        load=load,
-                        execution_options=execution_options,
-                        auto_expunge=auto_expunge,
-                        use_cache=False,  # Always fetch from DB for delete_where
-                        bind_group=bind_group,
-                        **kwargs,
-                    ),
-                )
-                result = await self.session.execute(statement)
-                row_count = getattr(result, "rowcount", -2)
-                if sanity_check and row_count >= 0 and len(instances) != row_count:  # pyright: ignore
-                    # backends will return a -1 if they can't determine impacted rowcount
-                    # only compare length of selected instances to results if it's >= 0
-                    await self.session.rollback()
-                    raise RepositoryError(detail="Deleted count does not match fetched count. Rollback issued.")
-
-            await self._flush_or_commit(auto_commit=auto_commit)
-            for instance in instances:
-                self._expunge(instance, auto_expunge=auto_expunge)
-                # Queue cache invalidation (processed on commit)
-                self._queue_cache_invalidation(self.get_primary_key_value(instance), resolved_bind_group)
-            return instances
+        pass
 
     async def exists(
         self,
@@ -1445,21 +1066,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         loader_options: Optional[List[_AbstractLoad]],
         execution_options: Optional[dict[str, Any]],
     ) -> Union[Select[tuple[ModelT]], Delete, ReturningDelete[tuple[ModelT]]]:
-        # Base statement is static
-        statement = self._get_base_stmt(
-            statement=delete(model_type) if statement_type == "delete" else select(model_type),
-            loader_options=loader_options,
-            execution_options=execution_options,
-        )
-        if execution_options:
-            statement = statement.execution_options(**execution_options)
-        if supports_returning and statement_type != "select":
-            statement = cast("ReturningDelete[tuple[ModelT]]", statement.returning(model_type))  # type: ignore[union-attr,assignment]  # pyright: ignore[reportUnknownLambdaType,reportUnknownMemberType,reportAttributeAccessIssue,reportUnknownVariableType]
-        # Use field.in_() if types are incompatible with ANY() or if dialect doesn't prefer ANY()
-        use_in = not self._prefer_any or self._type_must_use_in_instead_of_any(id_chunk, id_attribute.type)
-        if use_in:
-            return statement.where(id_attribute.in_(id_chunk))  # pyright: ignore[reportUnknownMemberType,reportUnknownVariableType]
-        return statement.where(any_(id_chunk) == id_attribute)  # type: ignore[arg-type]
+        pass
 
     async def _get_from_db(
         self,
@@ -1490,11 +1097,9 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
                 loader_options=loader_options,
                 execution_options=resolved_execution_options,
             )
-            # Default: use primary key (handles both single and composite PKs)
             if id_attribute is None:
                 resolved_statement = resolved_statement.where(self._build_pk_filter(item_id))
             else:
-                # Custom id_attribute override: lookup by user-specified column
                 resolved_statement = self._filter_select_by_kwargs(resolved_statement, [(id_attribute, item_id)])
             resolved_statement = self._apply_for_update_options(resolved_statement, with_for_update)
             instance = (
@@ -1518,39 +1123,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         with_for_update: ForUpdateParameter,
         bind_group: Optional[str] = None,
     ) -> ModelT:
-        """Singleflight creator for get(id) caching (async)."""
-        if self._cache_manager is None:
-            return await self._get_from_db(
-                item_id,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                id_attribute=id_attribute,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                with_for_update=with_for_update,
-                bind_group=bind_group,
-            )
-
-        existing = await self._cache_manager.get_entity_async(
-            model_name, item_id, self.model_type, bind_group=bind_group
-        )
-        if existing is not None:
-            return existing
-
-        instance = await self._get_from_db(
-            item_id,
-            auto_expunge=auto_expunge,
-            statement=statement,
-            id_attribute=id_attribute,
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            with_for_update=with_for_update,
-            bind_group=bind_group,
-        )
-        await self._cache_manager.set_entity_async(model_name, item_id, instance, bind_group=bind_group)
-        return instance
+        pass
 
     async def _get_many_from_db(
         self,
@@ -1609,39 +1182,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         uniquify: Optional[bool],
         bind_group: Optional[str] = None,
     ) -> List[ModelT]:
-        """Singleflight creator for list caching (async)."""
-        if self._cache_manager is None:
-            return await self._get_many_from_db(
-                filters=filters,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                order_by=order_by,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                kwargs=kwargs,
-                uniquify=uniquify,
-                bind_group=bind_group,
-            )
-
-        existing = await self._cache_manager.get_many_async(cache_key, self.model_type)
-        if existing is not None:
-            return existing
-
-        instances = await self._get_many_from_db(
-            filters=filters,
-            auto_expunge=auto_expunge,
-            statement=statement,
-            order_by=order_by,
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            kwargs=kwargs,
-            uniquify=uniquify,
-            bind_group=bind_group,
-        )
-        await self._cache_manager.set_many_async(cache_key, list(instances))
-        return list(instances)
+        pass
 
     async def _get_many_and_count_from_db(
         self,
@@ -1658,33 +1199,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         uniquify: Optional[bool],
         bind_group: Optional[str] = None,
     ) -> tuple[List[ModelT], int]:
-        """Fetch a list+count payload from the database without using cache."""
-        self._uniquify = self._get_uniquify(uniquify)
-        resolved_bind_group = self._resolve_bind_group(bind_group)
-        if resolved_bind_group:
-            execution_options = dict(execution_options) if execution_options else {}
-            execution_options["bind_group"] = resolved_bind_group
-        if self._dialect.name in {"spanner", "spanner+spanner"} or not count_with_window_function:
-            return await self._get_many_and_count_basic(
-                *filters,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                load=load,
-                execution_options=execution_options,
-                order_by=order_by,
-                error_messages=error_messages,
-                **kwargs,
-            )
-        return await self._get_many_and_count_window(
-            *filters,
-            auto_expunge=auto_expunge,
-            statement=statement,
-            load=load,
-            execution_options=execution_options,
-            error_messages=error_messages,
-            order_by=order_by,
-            **kwargs,
-        )
+        pass
 
     async def _get_many_and_count_cached_creator(
         self,
@@ -1702,41 +1217,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         uniquify: Optional[bool],
         bind_group: Optional[str] = None,
     ) -> tuple[List[ModelT], int]:
-        """Singleflight creator for list_and_count caching (async)."""
-        if self._cache_manager is None:
-            return await self._get_many_and_count_from_db(
-                filters=filters,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                count_with_window_function=count_with_window_function,
-                order_by=order_by,
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                kwargs=kwargs,
-                uniquify=uniquify,
-                bind_group=bind_group,
-            )
-
-        existing = await self._cache_manager.get_many_and_count_async(cache_key, self.model_type)
-        if existing is not None:
-            return existing
-
-        instances, count = await self._get_many_and_count_from_db(
-            filters=filters,
-            auto_expunge=auto_expunge,
-            statement=statement,
-            count_with_window_function=count_with_window_function,
-            order_by=order_by,
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            kwargs=kwargs,
-            uniquify=uniquify,
-            bind_group=bind_group,
-        )
-        await self._cache_manager.set_many_and_count_async(cache_key, list(instances), count)
-        return list(instances), count
+        pass
 
     async def get(
         self,
@@ -1808,7 +1289,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
             resolved_id_attribute = resolved_id_attribute.key
 
         cache_manager = self._cache_manager
-        # Resolve bind_group for cache key namespacing
         resolved_bind_group = self._resolve_bind_group(bind_group)
 
         if (
@@ -1830,7 +1310,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
             if cached is not None:
                 return cached
 
-            # Include bind_group in singleflight key to prevent cross-shard cache pollution
             singleflight_key = (
                 f"{model_name}:{resolved_bind_group}:get:{item_id}"
                 if resolved_bind_group
@@ -1878,51 +1357,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> ModelT:
-        """Get instance identified by ``kwargs``.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            auto_expunge: Remove object from session before returning.
-            statement: To facilitate customization of the underlying select query.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            with_for_update: Optional FOR UPDATE clause / parameters to apply to the SELECT statement.
-            bind_group: Optional routing group to use for the operation.
-            **kwargs: Identifier of the instance to be retrieved.
-
-        Returns:
-            The retrieved instance.
-
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            if bind_group:
-                execution_options = dict(execution_options) if execution_options else {}
-                execution_options["bind_group"] = bind_group
-            execution_options = self._get_execution_options(execution_options)
-            statement = self.statement if statement is None else statement
-            loader_options, loader_options_have_wildcard = self._get_loader_options(load)
-            statement = self._get_base_stmt(
-                statement=statement,
-                loader_options=loader_options,
-                execution_options=execution_options,
-            )
-            statement = self._apply_filters(*filters, apply_pagination=False, statement=statement)
-            statement = self._filter_select_by_kwargs(statement, kwargs)
-            statement = self._apply_for_update_options(statement, with_for_update)
-            instance = (await self._execute(statement, uniquify=loader_options_have_wildcard)).scalar_one_or_none()
-            instance = self.check_not_found(instance)
-            self._expunge(instance, auto_expunge=auto_expunge)
-            return instance
+        pass
 
     async def get_one_or_none(
         self,
@@ -1937,53 +1372,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Union[ModelT, None]:
-        """Get instance identified by ``kwargs`` or None if not found.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            auto_expunge: Remove object from session before returning.
-            statement: To facilitate customization of the underlying select query.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            with_for_update: Optional FOR UPDATE clause / parameters to apply to the SELECT statement.
-            bind_group: Optional routing group to use for the operation.
-            **kwargs: Identifier of the instance to be retrieved.
-
-        Returns:
-            The retrieved instance or None
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            if bind_group:
-                execution_options = dict(execution_options) if execution_options else {}
-                execution_options["bind_group"] = bind_group
-            execution_options = self._get_execution_options(execution_options)
-            statement = self.statement if statement is None else statement
-            loader_options, loader_options_have_wildcard = self._get_loader_options(load)
-            statement = self._get_base_stmt(
-                statement=statement,
-                loader_options=loader_options,
-                execution_options=execution_options,
-            )
-            statement = self._apply_filters(*filters, apply_pagination=False, statement=statement)
-            statement = self._filter_select_by_kwargs(statement, kwargs)
-            statement = self._apply_for_update_options(statement, with_for_update)
-            instance = cast(
-                "Result[tuple[ModelT]]",
-                (await self._execute(statement, uniquify=loader_options_have_wildcard)),
-            ).scalar_one_or_none()
-            if instance:
-                self._expunge(instance, auto_expunge=auto_expunge)
-            return instance
+        pass
 
     async def get_or_upsert(
         self,
@@ -2002,84 +1391,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[ModelT, bool]:
-        """Get instance identified by ``kwargs`` or create if it doesn't exist.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            match_fields: a list of keys to use to match the existing model.  When
-                empty, all fields are matched.
-            upsert: When using match_fields and actual model values differ from
-                `kwargs`, automatically perform an update operation on the model.
-            attribute_names: an iterable of attribute names to pass into the ``update``
-                method.
-            with_for_update: indicating FOR UPDATE should be used, or may be a
-                dictionary containing flags to indicate a more specific set of
-                FOR UPDATE flags for the SELECT
-            auto_expunge: Remove object from session before returning.
-            auto_refresh: Refresh object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group for multi-master configurations.
-            **kwargs: Identifier of the instance to be retrieved.
-
-        Returns:
-            a tuple that includes the instance and whether it needed to be created.
-            When using match_fields and actual model values differ from ``kwargs``, the
-            model value will be updated.
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            if match_fields := self._get_match_fields(match_fields=match_fields):
-                match_filter = {
-                    field_name: kwargs.get(field_name)
-                    for field_name in match_fields
-                    if kwargs.get(field_name) is not None
-                }
-            else:
-                match_filter = kwargs
-            existing = await self.get_one_or_none(
-                *filters,
-                **match_filter,
-                load=load,
-                execution_options=execution_options,
-                bind_group=bind_group,
-            )
-            if not existing:
-                return (
-                    await self.add(
-                        self.model_type(**kwargs),
-                        auto_commit=auto_commit,
-                        auto_expunge=auto_expunge,
-                        auto_refresh=auto_refresh,
-                        bind_group=bind_group,
-                    ),
-                    True,
-                )
-            if upsert:
-                for field_name, new_field_value in kwargs.items():
-                    field = getattr(existing, field_name, MISSING)
-                    if field is not MISSING and not compare_values(field, new_field_value):  # pragma: no cover
-                        setattr(existing, field_name, new_field_value)
-                existing = await self._attach_to_session(existing, strategy="merge")
-                await self._flush_or_commit(auto_commit=auto_commit)
-                await self._refresh(
-                    existing,
-                    attribute_names=attribute_names,
-                    with_for_update=with_for_update,
-                    auto_refresh=auto_refresh,
-                )
-                self._expunge(existing, auto_expunge=auto_expunge)
-            return existing, False
+        pass
 
     async def get_and_update(
         self,
@@ -2097,68 +1409,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[ModelT, bool]:
-        """Get instance identified by ``kwargs`` and update the model if the arguments are different.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            match_fields: a list of keys to use to match the existing model.  When
-                empty, all fields are matched.
-            attribute_names: an iterable of attribute names to pass into the ``update``
-                method.
-            with_for_update: indicating FOR UPDATE should be used, or may be a
-                dictionary containing flags to indicate a more specific set of
-                FOR UPDATE flags for the SELECT
-            auto_expunge: Remove object from session before returning.
-            auto_refresh: Refresh object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group for multi-master configurations.
-            **kwargs: Identifier of the instance to be retrieved.
-
-        Returns:
-            a tuple that includes the instance and whether it needed to be updated.
-            When using match_fields and actual model values differ from ``kwargs``, the
-            model value will be updated.
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            if match_fields := self._get_match_fields(match_fields=match_fields):
-                match_filter = {
-                    field_name: kwargs.get(field_name)
-                    for field_name in match_fields
-                    if kwargs.get(field_name) is not None
-                }
-            else:
-                match_filter = kwargs
-            existing = await self.get_one(
-                *filters, **match_filter, load=load, execution_options=execution_options, bind_group=bind_group
-            )
-            updated = False
-            for field_name, new_field_value in kwargs.items():
-                field = getattr(existing, field_name, MISSING)
-                if field is not MISSING and not compare_values(field, new_field_value):  # pragma: no cover
-                    updated = True
-                    setattr(existing, field_name, new_field_value)
-            existing = await self._attach_to_session(existing, strategy="merge")
-            await self._flush_or_commit(auto_commit=auto_commit)
-            await self._refresh(
-                existing,
-                attribute_names=attribute_names,
-                with_for_update=with_for_update,
-                auto_refresh=auto_refresh,
-            )
-            self._expunge(existing, auto_expunge=auto_expunge)
-            return existing, updated
+        pass
 
     async def count(
         self,
@@ -2265,7 +1516,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         with wrap_sqlalchemy_exception(
             error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
         ):
-            # For composite PKs (when no id_attribute override), extract the full PK value
             if id_attribute is None and self.has_composite_pk:
                 item_id = self.get_primary_key_value(data)
             else:
@@ -2292,12 +1542,8 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
                         field_name = column.key
                         new_field_value = getattr(data, field_name, MISSING)
                         if new_field_value is not MISSING:
-                            # Skip setting columns with defaults/onupdate to None during updates
-                            # This prevents overwriting columns that should use their defaults
                             if new_field_value is None and column_has_defaults(column):
                                 continue
-                            # Only copy attributes that were explicitly set on the input instance
-                            # This prevents overwriting existing values with uninitialized None values
                             if not was_attribute_set(data, mapper, field_name):
                                 continue
                             existing_field_value = getattr(existing_instance, field_name, MISSING)
@@ -2306,7 +1552,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
                             ):
                                 setattr(existing_instance, field_name, new_field_value)
 
-                    # Handle relationships by merging objects into session first
                     for relationship in mapper.mapper.relationships:
                         if relationship.viewonly or relationship.lazy in {  # pragma: no cover
                             "write_only",
@@ -2314,17 +1559,12 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
                             "raise",
                             "raise_on_sql",
                         }:
-                            # Skip relationships with incompatible lazy loading strategies
                             continue
 
-                        # Only copy relationships that were explicitly set on the input instance
-                        # This prevents overwriting existing relationships with uninitialized
-                        # None/[] values from SQLAlchemy's auto-initialization
                         if not was_attribute_set(data, mapper, relationship.key):
                             continue
 
                         if (new_value := getattr(data, relationship.key, MISSING)) is not MISSING:
-                            # Skip relationships that cannot be handled by generic merge operations
                             if isinstance(new_value, list):
                                 merged_values = [  # pyright: ignore
                                     await self.session.merge(item, load=False)  # pyright: ignore
@@ -2347,7 +1587,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
                 auto_refresh=auto_refresh,
             )
             self._expunge(instance, auto_expunge=auto_expunge)
-            # Queue cache invalidation (processed on commit)
             self._queue_cache_invalidation(self.get_primary_key_value(instance), bind_group)
             return instance
 
@@ -2363,99 +1602,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> List[ModelT]:
-        """Update one or more instances with the attribute values present on `data`.
-
-        This function has an optimized bulk update based on the configured SQL dialect:
-        - For backends supporting `RETURNING` with `executemany`, a single bulk update with returning clause is executed.
-        - For other backends, it does a bulk update and then returns the updated data after a refresh.
-
-        Args:
-            data: A list of instances to update.  Each should have a value for `self.id_attribute` that exists in the
-                collection.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group for multi-master configurations.
-
-        Returns:
-            The updated instances.
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        supports_updated_at = hasattr(self.model_type, "updated_at")
-        data_to_update: List[dict[str, Any]] = []
-        for v in data:
-            update_payload = model_to_dict(v) if hasattr(v, "__mapper__") else schema_dump(cast("dict[str, Any]", v))
-
-            if supports_updated_at and (update_payload.get("updated_at") is None):
-                update_payload["updated_at"] = datetime.datetime.now(datetime.timezone.utc)
-            data_to_update.append(update_payload)
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            resolved_bind_group = self._resolve_bind_group(bind_group)
-            if resolved_bind_group:
-                execution_options = dict(execution_options) if execution_options else {}
-                execution_options["bind_group"] = resolved_bind_group
-            execution_options = self._get_execution_options(execution_options)
-            loader_options = self._get_loader_options(load)[0]
-            supports_returning = self._dialect.update_executemany_returning and self._dialect.name != "oracle"
-            statement = self._get_update_many_statement(
-                self.model_type,
-                supports_returning,
-                loader_options=loader_options,
-                execution_options=execution_options,
-            )
-            if supports_returning:
-                instances = list(
-                    await self.session.scalars(
-                        statement,
-                        cast("_CoreSingleExecuteParams", data_to_update),  # this is not correct but the only way
-                        # currently to deal with an SQLAlchemy typing issue. See
-                        # https://github.com/sqlalchemy/sqlalchemy/discussions/9925
-                        execution_options=execution_options,
-                    ),
-                )
-                await self._flush_or_commit(auto_commit=auto_commit)
-                for instance in instances:
-                    self._expunge(instance, auto_expunge=auto_expunge)
-                return instances
-            await self.session.execute(statement, data_to_update, execution_options=execution_options)
-            await self._flush_or_commit(auto_commit=auto_commit)
-
-            # For non-RETURNING backends, fetch updated instances from database
-            if self.has_composite_pk:
-                # Build composite PK filter using OR of AND conditions
-                pk_filters: List[ColumnElement[bool]] = []
-                for item in data_to_update:
-                    pk_tuple = tuple(item[attr] for attr in self._pk_attr_names)
-                    pk_filters.append(and_(*[col == val for col, val in zip(self._pk_columns, pk_tuple)]))
-                updated_instances = await self.get_many(
-                    or_(*pk_filters),
-                    load=loader_options,
-                    execution_options=execution_options,
-                    bind_group=bind_group,
-                )
-            else:
-                updated_ids: List[Any] = [item[self.id_attribute] for item in data_to_update]
-                updated_instances = await self.get_many(
-                    getattr(self.model_type, self.id_attribute).in_(updated_ids),
-                    load=loader_options,
-                    execution_options=execution_options,
-                    bind_group=bind_group,
-                )
-            for instance in updated_instances:
-                self._expunge(instance, auto_expunge=auto_expunge)
-                # Queue cache invalidation (processed on commit)
-                self._queue_cache_invalidation(self.get_primary_key_value(instance), bind_group)
-            return updated_instances
+        pass
 
     def _get_update_many_statement(
         self,
@@ -2464,14 +1611,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         loader_options: Union[List[_AbstractLoad], None],
         execution_options: Union[dict[str, Any], None],
     ) -> Union[Update, ReturningUpdate[tuple[ModelT]]]:
-        # Base update statement is static
-        statement = self._get_base_stmt(
-            statement=update(table=model_type), loader_options=loader_options, execution_options=execution_options
-        )
-        if supports_returning:
-            return statement.returning(model_type)
-
-        return statement
+        pass
 
     async def get_many_and_count(
         self,
@@ -2488,112 +1628,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[ModelT], int]:
-        """Get records with total count.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            statement: To facilitate customization of the underlying select query.
-            auto_expunge: Remove object from session before returning.
-            count_with_window_function: When false, list and count will use two queries instead of an analytical window function.
-            order_by: Set default order options for queries.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            use_cache: Whether to use the cache for this query. Defaults to ``True``.
-            bind_group: Optional routing group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            Count of records returned by query, ignoring pagination.
-        """
-        count_with_window_function = (
-            count_with_window_function if count_with_window_function is not None else self.count_with_window_function
-        )
-        self._uniquify = self._get_uniquify(uniquify)
-        resolved_error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-
-        resolved_auto_expunge = self.auto_expunge if auto_expunge is None else auto_expunge
-        resolved_execution_options = self._get_execution_options(execution_options)
-        resolved_order_by = order_by if order_by is not None else (self.order_by if self.order_by is not None else [])
-
-        cache_manager = self._cache_manager
-        if not (
-            use_cache
-            and bool(resolved_auto_expunge)
-            and cache_manager is not None
-            and statement is None
-            and load is None
-            and not self._default_loader_options
-        ):
-            return await self._get_many_and_count_from_db(
-                filters=filters,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                count_with_window_function=count_with_window_function,
-                order_by=order_by,
-                error_messages=resolved_error_messages,
-                load=load,
-                execution_options=execution_options,
-                kwargs=kwargs,
-                uniquify=uniquify,
-                bind_group=bind_group,
-            )
-
-        model_name = cast("str", self.model_type.__tablename__)  # type: ignore[attr-defined]
-        version_token = await cache_manager.get_model_version_async(model_name)
-        cache_key = _build_cache_key(
-            model_name=model_name,
-            version_token=version_token,
-            method="get_many_and_count",
-            filters=filters,
-            kwargs=kwargs,
-            order_by=resolved_order_by,
-            execution_options=resolved_execution_options,
-            uniquify=self._uniquify,
-            count_with_window_function=count_with_window_function,
-        )
-        if cache_key is None:
-            return await self._get_many_and_count_from_db(
-                filters=filters,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                count_with_window_function=count_with_window_function,
-                order_by=order_by,
-                error_messages=resolved_error_messages,
-                load=load,
-                execution_options=execution_options,
-                kwargs=kwargs,
-                uniquify=uniquify,
-                bind_group=bind_group,
-            )
-
-        cached = await cache_manager.get_many_and_count_async(cache_key, self.model_type)
-        if cached is not None:
-            return cached
-
-        return await cache_manager.singleflight_async(
-            cache_key,
-            partial(
-                self._get_many_and_count_cached_creator,
-                cache_key,
-                filters=filters,
-                auto_expunge=auto_expunge,
-                statement=statement,
-                count_with_window_function=count_with_window_function,
-                order_by=order_by,
-                error_messages=resolved_error_messages,
-                load=load,
-                execution_options=execution_options,
-                kwargs=kwargs,
-                uniquify=uniquify,
-                bind_group=bind_group,
-            ),
-        )
+        pass
 
     def _expunge(self, instance: "ModelT", auto_expunge: "Optional[bool]") -> None:
         """Remove instance from session if auto_expunge is enabled.
@@ -2615,12 +1650,8 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         if not auto_expunge:
             return
 
-        # Check object state before expunging
         state = inspect(instance)
         if state is not None and (state.deleted or state.detached):
-            # Skip expunge for objects that are deleted or already detached
-            # - state.deleted: Object marked for deletion, will be detached on commit
-            # - state.detached: Object already removed from session (e.g., from DELETE...RETURNING)
             return
 
         self.session.expunge(instance)
@@ -2664,57 +1695,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[ModelT], int]:
-        """List records with total count.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            auto_expunge: Remove object from session before returning.
-            statement: To facilitate customization of the underlying select query.
-            order_by: List[OrderingPair] | OrderingPair | None = None,
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            bind_group: Optional routing group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            Count of records returned by query using an analytical window function, ignoring pagination.
-        """
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            if bind_group:
-                execution_options = dict(execution_options) if execution_options else {}
-                execution_options["bind_group"] = bind_group
-            execution_options = self._get_execution_options(execution_options)
-            statement = self.statement if statement is None else statement
-            loader_options, loader_options_have_wildcard = self._get_loader_options(load)
-            statement = self._get_base_stmt(
-                statement=statement,
-                loader_options=loader_options,
-                execution_options=execution_options,
-            )
-            if order_by is None:
-                order_by = self.order_by if self.order_by is not None else []
-            statement = self._apply_order_by(statement=statement, order_by=order_by)
-            statement = self._apply_filters(*filters, statement=statement)
-            statement = self._filter_select_by_kwargs(statement, kwargs)
-            result = await self._execute(
-                statement.add_columns(over(sql_func.count())), uniquify=loader_options_have_wildcard
-            )
-            count: int = 0
-            instances: List[ModelT] = []
-            for i, (instance, count_value) in enumerate(result):
-                self._expunge(instance, auto_expunge=auto_expunge)
-                instances.append(instance)
-                if i == 0:
-                    count = count_value
-            return instances, count
+        pass
 
     async def _get_many_and_count_basic(
         self,
@@ -2728,62 +1709,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[ModelT], int]:
-        """List records with total count.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            auto_expunge: Remove object from session before returning.
-            statement: To facilitate customization of the underlying select query.
-            order_by: Set default order options for queries.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            bind_group: Optional routing group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            Count of records returned by query using 2 queries, ignoring pagination.
-        """
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            if bind_group:
-                execution_options = dict(execution_options) if execution_options else {}
-                execution_options["bind_group"] = bind_group
-            execution_options = self._get_execution_options(execution_options)
-            statement = self.statement if statement is None else statement
-            loader_options, loader_options_have_wildcard = self._get_loader_options(load)
-            statement = self._get_base_stmt(
-                statement=statement,
-                loader_options=loader_options,
-                execution_options=execution_options,
-            )
-            if order_by is None:
-                order_by = self.order_by if self.order_by is not None else []
-            statement = self._apply_order_by(statement=statement, order_by=order_by)
-            statement = self._apply_filters(*filters, statement=statement)
-            statement = self._filter_select_by_kwargs(statement, kwargs)
-            count_result = await self.session.execute(
-                self._get_count_stmt(
-                    statement,
-                    loader_options=loader_options,
-                    execution_options=execution_options,
-                ),
-            )
-            count = count_result.scalar_one()
-            if count == 0:
-                return [], 0
-            result = await self._execute(statement, uniquify=loader_options_have_wildcard)
-            instances: List[ModelT] = []
-            for (instance,) in result:
-                self._expunge(instance, auto_expunge=auto_expunge)
-                instances.append(instance)
-            return instances, count
+        pass
 
     @staticmethod
     def _get_count_stmt(
@@ -2791,7 +1717,6 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         loader_options: Optional[List[_AbstractLoad]],  # noqa: ARG004
         execution_options: Optional[dict[str, Any]],  # noqa: ARG004
     ) -> Select[tuple[int]]:
-        # Count statement transformations are static
         return (
             statement.with_only_columns(sql_func.count(text("1")), maintain_column_froms=True)
             .limit(None)
@@ -2815,86 +1740,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> ModelT:
-        """Modify or create instance.
-
-        Updates instance with the attribute values present on `data`, or creates a new instance if
-        one doesn't exist.
-
-        Args:
-            data: Instance to update existing, or be created. Identifier used to determine if an
-                existing instance exists is the value of an attribute on `data` named as value of
-                `self.id_attribute`.
-            attribute_names: an iterable of attribute names to pass into the ``update`` method.
-            with_for_update: indicating FOR UPDATE should be used, or may be a
-                dictionary containing flags to indicate a more specific set of
-                FOR UPDATE flags for the SELECT
-            auto_expunge: Remove object from session before returning.
-            auto_refresh: Refresh object from session before returning.
-            auto_commit: Commit objects before returning.
-            match_fields: a list of keys to use to match the existing model.  When
-                empty, all fields are matched.
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group for multi-master configurations.
-
-        Returns:
-            The updated or created instance.
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        if match_fields := self._get_match_fields(match_fields=match_fields):
-            match_filter = {
-                field_name: getattr(data, field_name, None)
-                for field_name in match_fields
-                if getattr(data, field_name, None) is not None
-            }
-        elif self.has_composite_pk and self.has_primary_key_values(data):
-            # For composite PKs, match on all PK columns
-            match_filter = {attr: getattr(data, attr) for attr in self._pk_attr_names}
-        elif getattr(data, self.id_attribute, None) is not None:
-            match_filter = {self.id_attribute: getattr(data, self.id_attribute, None)}
-        else:
-            # Exclude all PK columns when matching by non-PK fields
-            exclude_cols = set(self._pk_attr_names) if self.has_composite_pk else {self.id_attribute}
-            match_filter = model_to_dict(data, exclude=exclude_cols)
-        existing = await self.get_one_or_none(
-            load=load, execution_options=execution_options, bind_group=bind_group, **match_filter
-        )
-        if not existing:
-            return await self.add(
-                data,
-                auto_commit=auto_commit,
-                auto_expunge=auto_expunge,
-                auto_refresh=auto_refresh,
-                bind_group=bind_group,
-            )
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            # Exclude all PK columns when copying field values
-            exclude_cols = set(self._pk_attr_names) if self.has_composite_pk else {self.id_attribute}
-            for field_name, new_field_value in model_to_dict(data, exclude=exclude_cols).items():
-                field = getattr(existing, field_name, MISSING)
-                if field is not MISSING and not compare_values(field, new_field_value):  # pragma: no cover
-                    setattr(existing, field_name, new_field_value)
-            instance = await self._attach_to_session(existing, strategy="merge")
-            await self._flush_or_commit(auto_commit=auto_commit)
-            await self._refresh(
-                instance,
-                attribute_names=attribute_names,
-                with_for_update=with_for_update,
-                auto_refresh=auto_refresh,
-            )
-            self._expunge(instance, auto_expunge=auto_expunge)
-            # Queue cache invalidation (processed on commit)
-            self._queue_cache_invalidation(self.get_primary_key_value(instance), bind_group)
-            return instance
+        pass
 
     async def upsert_many(
         self,
@@ -2910,120 +1756,17 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         uniquify: Optional[bool] = None,
         bind_group: Optional[str] = None,
     ) -> List[ModelT]:
-        """Modify or create multiple instances.
-
-        Update instances with the attribute values present on `data`, or create a new instance if
-        one doesn't exist.
-
-        !!! tip
-            In most cases, you will want to set `match_fields` to the combination of attributes, excluded the primary key, that define uniqueness for a row.
-
-        Args:
-            data: Instance to update existing, or be created. Identifier used to determine if an
-                existing instance exists is the value of an attribute on ``data`` named as value of
-                :attr:`id_attribute`.
-            auto_expunge: Remove object from session before returning.
-            auto_commit: Commit objects before returning.
-            no_merge: Skip the usage of optimized Merge statements
-            match_fields: a list of keys to use to match the existing model.  When
-                empty, automatically uses ``self.id_attribute`` (`id` by default) to match .
-            error_messages: An optional dictionary of templates to use
-                for friendlier error messages to clients
-            load: Set default relationships to be loaded
-            execution_options: Set default execution options
-            uniquify: Optionally apply the ``unique()`` method to results before returning.
-            bind_group: Optional routing group to use for the operation.
-
-        Returns:
-            The updated or created instance.
-        """
-        self._uniquify = self._get_uniquify(uniquify)
-        error_messages = self._get_error_messages(
-            error_messages=error_messages,
-            default_messages=self.error_messages,
-        )
-        instances: List[ModelT] = []
-        data_to_update: List[ModelT] = []
-        data_to_insert: List[ModelT] = []
-        match_fields = self._get_match_fields(match_fields=match_fields)
-        if match_fields is None:
-            # Default to all PK columns for composite PKs, otherwise just id_attribute
-            match_fields = list(self._pk_attr_names) if self.has_composite_pk else [self.id_attribute]
-        match_filter: List[Union[StatementFilter, ColumnElement[bool]]] = []
-        if match_fields:
-            for field_name in match_fields:
-                field = get_instrumented_attr(self.model_type, field_name)
-                matched_values = [
-                    field_data for datum in data if (field_data := getattr(datum, field_name)) is not None
-                ]
-                # Use field.in_() if types are incompatible with ANY() or if dialect doesn't prefer ANY()
-                use_in = not self._prefer_any or self._type_must_use_in_instead_of_any(matched_values, field.type)
-                match_filter.append(field.in_(matched_values) if use_in else any_(matched_values) == field)  # type: ignore[arg-type]
-
-        with wrap_sqlalchemy_exception(
-            error_messages=error_messages, dialect_name=self._dialect.name, wrap_exceptions=self.wrap_exceptions
-        ):
-            existing_objs = await self.get_many(
-                *match_filter,
-                load=load,
-                execution_options=execution_options,
-                auto_expunge=False,
-                bind_group=bind_group,
-            )
-            for field_name in match_fields:
-                field = get_instrumented_attr(self.model_type, field_name)
-                # Safe deduplication that handles unhashable types (e.g., JSONB dicts)
-                all_values = [getattr(datum, field_name) for datum in existing_objs if datum]
-                matched_values = self._get_unique_values(all_values)
-                # Use field.in_() if types are incompatible with ANY() or if dialect doesn't prefer ANY()
-                use_in = not self._prefer_any or self._type_must_use_in_instead_of_any(matched_values, field.type)
-                match_filter.append(field.in_(matched_values) if use_in else any_(matched_values) == field)  # type: ignore[arg-type]
-            existing_ids = self._get_object_ids(existing_objs=existing_objs)
-            data = self._merge_on_match_fields(data, existing_objs, match_fields)
-            for datum in data:
-                # Use extracted PK value which handles composite PKs (returns tuple)
-                datum_pk = self.get_primary_key_value(datum)
-                if datum_pk in existing_ids:
-                    data_to_update.append(datum)
-                else:
-                    data_to_insert.append(datum)
-            if data_to_insert:
-                instances.extend(
-                    await self.add_many(data_to_insert, auto_commit=False, auto_expunge=False, bind_group=bind_group),
-                )
-            if data_to_update:
-                instances.extend(
-                    await self.update_many(
-                        data_to_update,
-                        auto_commit=False,
-                        auto_expunge=False,
-                        load=load,
-                        execution_options=execution_options,
-                        bind_group=bind_group,
-                    ),
-                )
-            await self._flush_or_commit(auto_commit=auto_commit)
-            for instance in instances:
-                self._expunge(instance, auto_expunge=auto_expunge)
-        return instances
+        pass
 
     def _get_object_ids(self, existing_objs: List[ModelT]) -> List[PrimaryKeyType]:
-        """Extract primary key values from a list of model instances.
-
-        For composite PKs, returns tuples; for single PKs, returns scalar values.
-        """
-        return [self.get_primary_key_value(datum) for datum in existing_objs if self.has_primary_key_values(datum)]
+        pass
 
     def _get_match_fields(
         self,
         match_fields: Optional[Union[List[str], str]] = None,
         id_attribute: Optional[str] = None,
     ) -> Optional[List[str]]:
-        id_attribute = id_attribute or self.id_attribute
-        match_fields = match_fields or self.match_fields
-        if isinstance(match_fields, str):
-            match_fields = [match_fields]
-        return match_fields
+        pass
 
     def _merge_on_match_fields(
         self,
@@ -3031,20 +1774,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         existing_data: List[ModelT],
         match_fields: Optional[Union[List[str], str]] = None,
     ) -> List[ModelT]:
-        match_fields = self._get_match_fields(match_fields=match_fields)
-        if match_fields is None:
-            # Default to all PK columns for composite PKs, otherwise just id_attribute
-            match_fields = list(self._pk_attr_names) if self.has_composite_pk else [self.id_attribute]
-        for existing_datum in existing_data:
-            for datum in data:
-                match = all(
-                    getattr(datum, field_name) == getattr(existing_datum, field_name) for field_name in match_fields
-                )
-                if match and self.has_primary_key_values(existing_datum):
-                    # Copy all PK values from existing to datum (handles composite PKs)
-                    for pk_attr in self._pk_attr_names:
-                        setattr(datum, pk_attr, getattr(existing_datum, pk_attr))
-        return data
+        pass
 
     async def get_many(
         self,
@@ -3174,32 +1904,7 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[ModelT], int]:
-        """Get records with total count.
-
-        .. deprecated:: 1.10.0
-            Use :meth:`get_many_and_count` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list_and_count",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_many_and_count",
-        )
-        return await self.get_many_and_count(
-            *filters,
-            statement=statement,
-            auto_expunge=auto_expunge,
-            count_with_window_function=count_with_window_function,
-            order_by=order_by,
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            uniquify=uniquify,
-            use_cache=use_cache,
-            bind_group=bind_group,
-            **kwargs,
-        )
+        pass
 
     async def list(
         self,
@@ -3215,52 +1920,15 @@ class SQLAlchemyAsyncRepository(SQLAlchemyAsyncRepositoryProtocol[ModelT], Filte
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> List[ModelT]:
-        """Get a list of instances, optionally filtered.
-
-        .. deprecated:: 1.10.0
-            Use :meth:`get_many` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_many",
-        )
-        return await self.get_many(
-            *filters,
-            auto_expunge=auto_expunge,
-            statement=statement,
-            order_by=order_by,
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            uniquify=uniquify,
-            use_cache=use_cache,
-            bind_group=bind_group,
-            **kwargs,
-        )
+        pass
 
     @classmethod
     async def check_health(cls, session: Union[AsyncSession, async_scoped_session[AsyncSession]]) -> bool:
-        """Perform a health check on the database.
-
-        Args:
-            session: through which we run a check statement
-
-        Returns:
-            ``True`` if healthy.
-        """
-        with wrap_sqlalchemy_exception():
-            return (  # type: ignore[no-any-return]
-                await session.execute(cls._get_health_check_statement(session))
-            ).scalar_one() == 1
+        pass
 
     @staticmethod
     def _get_health_check_statement(session: Union[AsyncSession, async_scoped_session[AsyncSession]]) -> TextClause:
-        if session.bind and session.bind.dialect.name == "oracle":
-            return text("SELECT 1 FROM DUAL")
-        return text("SELECT 1")
+        pass
 
     async def _attach_to_session(
         self, model: ModelT, strategy: Literal["add", "merge"] = "add", load: bool = True
@@ -3310,7 +1978,6 @@ class SQLAlchemyAsyncSlugRepository(
     SQLAlchemyAsyncRepository[ModelT],
     SQLAlchemyAsyncSlugRepositoryProtocol[ModelT],
 ):
-    """Extends the repository to include slug model features.."""
 
     async def get_by_slug(
         self,
@@ -3322,19 +1989,7 @@ class SQLAlchemyAsyncSlugRepository(
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Optional[ModelT]:
-        """Select record by slug value.
-
-        Returns:
-            The model instance or None if not found.
-        """
-        return await self.get_one_or_none(
-            slug=slug,
-            load=load,
-            execution_options=execution_options,
-            error_messages=error_messages,
-            uniquify=uniquify,
-            bind_group=bind_group,
-        )
+        pass
 
     async def get_available_slug(
         self,
@@ -3371,10 +2026,6 @@ class SQLAlchemyAsyncSlugRepository(
 
 
 class SQLAlchemyAsyncQueryRepository:
-    """SQLAlchemy Query Repository.
-
-    This is a loosely typed helper to query for when you need to select data in ways that don't align to the normal repository pattern.
-    """
 
     error_messages: Optional[ErrorMessages] = None
     wrap_exceptions: bool = True
@@ -3407,21 +2058,7 @@ class SQLAlchemyAsyncQueryRepository:
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Row[Any]:
-        """Get instance identified by ``kwargs``.
-
-        Args:
-            statement: To facilitate customization of the underlying select query.
-            bind_group: The bind group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            The retrieved instance.
-        """
-        with wrap_sqlalchemy_exception(error_messages=self.error_messages, wrap_exceptions=self.wrap_exceptions):
-            statement = self._filter_statement_by_kwargs(statement, **kwargs)
-            execution_options = {"bind_group": bind_group} if bind_group else None
-            instance = (await self.execute(statement, execution_options=execution_options)).scalar_one_or_none()
-            return self.check_not_found(instance)
+        pass
 
     async def get_one_or_none(
         self,
@@ -3429,21 +2066,7 @@ class SQLAlchemyAsyncQueryRepository:
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> Optional[Row[Any]]:
-        """Get instance identified by ``kwargs`` or None if not found.
-
-        Args:
-            statement: To facilitate customization of the underlying select query.
-            bind_group: The bind group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            The retrieved instance or None
-        """
-        with wrap_sqlalchemy_exception(error_messages=self.error_messages, wrap_exceptions=self.wrap_exceptions):
-            statement = self._filter_statement_by_kwargs(statement, **kwargs)
-            execution_options = {"bind_group": bind_group} if bind_group else None
-            instance = (await self.execute(statement, execution_options=execution_options)).scalar_one_or_none()
-            return instance or None
+        pass
 
     async def count(self, statement: Select[Any], bind_group: Optional[str] = None, **kwargs: Any) -> int:
         """Get the count of records returned by a query.
@@ -3472,20 +2095,7 @@ class SQLAlchemyAsyncQueryRepository:
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[Row[Any]], int]:
-        """Get records with total count.
-
-        Args:
-            statement: To facilitate customization of the underlying select query.
-            count_with_window_function: Force list and count to use two queries instead of an analytical window function.
-            bind_group: The bind group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            Count of records returned by query, ignoring pagination.
-        """
-        if self._dialect.name in {"spanner", "spanner+spanner"} or count_with_window_function:
-            return await self._get_many_and_count_basic(statement=statement, bind_group=bind_group, **kwargs)
-        return await self._get_many_and_count_window(statement=statement, bind_group=bind_group, **kwargs)
+        pass
 
     async def list_and_count(
         self,
@@ -3494,24 +2104,7 @@ class SQLAlchemyAsyncQueryRepository:
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[Row[Any]], int]:
-        """Get records with total count.
-
-        .. deprecated:: 1.10.0
-            Use :meth:`get_many_and_count` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list_and_count",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_many_and_count",
-        )
-        return await self.get_many_and_count(
-            statement=statement,
-            count_with_window_function=count_with_window_function,
-            bind_group=bind_group,
-            **kwargs,
-        )
+        pass
 
     async def _get_many_and_count_window(
         self,
@@ -3519,30 +2112,7 @@ class SQLAlchemyAsyncQueryRepository:
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[Row[Any]], int]:
-        """List records with total count.
-
-        Args:
-            *filters: Types for specific filtering operations.
-            statement: To facilitate customization of the underlying select query.
-            bind_group: The bind group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            Count of records returned by query using an analytical window function, ignoring pagination.
-        """
-
-        with wrap_sqlalchemy_exception(error_messages=self.error_messages, wrap_exceptions=self.wrap_exceptions):
-            statement = statement.add_columns(over(sql_func.count(text("1"))))
-            statement = self._filter_statement_by_kwargs(statement, **kwargs)
-            execution_options = {"bind_group": bind_group} if bind_group else None
-            result = await self.execute(statement, execution_options=execution_options)
-            count: int = 0
-            instances: List[Row[Any]] = []
-            for i, (instance, count_value) in enumerate(result):
-                instances.append(instance)
-                if i == 0:
-                    count = count_value
-            return instances, count
+        pass
 
     @staticmethod
     def _get_count_stmt(statement: Select[Any]) -> Select[Any]:
@@ -3554,29 +2124,7 @@ class SQLAlchemyAsyncQueryRepository:
         bind_group: Optional[str] = None,
         **kwargs: Any,
     ) -> tuple[List[Row[Any]], int]:
-        """List records with total count.
-
-        Args:
-            statement: To facilitate customization of the underlying select query. .
-            bind_group: The bind group to use for the operation.
-            **kwargs: Instance attribute value filters.
-
-        Returns:
-            Count of records returned by query using 2 queries, ignoring pagination.
-        """
-
-        with wrap_sqlalchemy_exception(error_messages=self.error_messages, wrap_exceptions=self.wrap_exceptions):
-            statement = self._filter_statement_by_kwargs(statement, **kwargs)
-            execution_options = {"bind_group": bind_group} if bind_group else None
-            count_result = await self.session.execute(
-                self._get_count_stmt(statement), execution_options=execution_options or {}
-            )
-            count = count_result.scalar_one()
-            result = await self.execute(statement, execution_options=execution_options)
-            instances: List[Row[Any]] = []
-            for (instance,) in result:
-                instances.append(instance)
-            return instances, count
+        pass
 
     async def get_many(self, statement: Select[Any], bind_group: Optional[str] = None, **kwargs: Any) -> List[Row[Any]]:
         """Get a list of instances, optionally filtered.
@@ -3596,19 +2144,7 @@ class SQLAlchemyAsyncQueryRepository:
             return list(result.all())
 
     async def list(self, statement: Select[Any], bind_group: Optional[str] = None, **kwargs: Any) -> List[Row[Any]]:
-        """Get a list of instances, optionally filtered.
-
-        .. deprecated:: 1.10.0
-            Use :meth:`get_many` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_many",
-        )
-        return await self.get_many(statement=statement, bind_group=bind_group, **kwargs)
+        pass
 
     def _filter_statement_by_kwargs(
         self,
@@ -3630,7 +2166,6 @@ class SQLAlchemyAsyncQueryRepository:
         with wrap_sqlalchemy_exception(error_messages=self.error_messages):
             return statement.filter_by(**kwargs)
 
-    # the following is all sqlalchemy implementation detail, and shouldn't be directly accessed
 
     @staticmethod
     def check_not_found(item_or_none: Optional[T]) -> T:

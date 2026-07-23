@@ -1,10 +1,3 @@
-# ruff: noqa: PYI036, SLF001, ARG001
-"""Utilities for async/sync interoperability in Advanced Alchemy.
-
-This module provides utilities for converting between async and sync functions,
-managing concurrency limits, and handling context managers. Used primarily
-for adapter implementations that need to support both sync and async patterns.
-"""
 
 import asyncio
 import concurrent.futures
@@ -28,10 +21,6 @@ except ImportError:
 
 
 class _ThreadLocalState:
-    """Thread-local state for tracking context manager state.
-
-    Uses typed attributes instead of dynamic attribute access for MyPyC compatibility.
-    """
 
     __slots__ = ("in_thread_consistent_context",)
 
@@ -39,7 +28,6 @@ class _ThreadLocalState:
         self.in_thread_consistent_context: bool = False
 
 
-# Thread-local storage to track when we're in a thread-consistent context
 _thread_local = threading.local()
 
 
@@ -63,7 +51,7 @@ T = TypeVar("T")
 
 
 class NoValue:
-    """Sentinel class for missing values."""
+    pass
 
 
 NO_VALUE = NoValue()
@@ -83,7 +71,6 @@ def is_async_context() -> bool:
 
 
 class CapacityLimiter:
-    """Limits the number of concurrent operations using a semaphore."""
 
     def __init__(self, total_tokens: int) -> None:
         """Initialize the capacity limiter.
@@ -96,30 +83,21 @@ class CapacityLimiter:
 
     @property
     def _semaphore(self) -> asyncio.Semaphore:
-        """Lazy initialization of asyncio.Semaphore for Python 3.9 compatibility."""
-        if self._semaphore_instance is None:
-            self._semaphore_instance = asyncio.Semaphore(self._total_tokens)
-        return self._semaphore_instance
+        pass
 
     async def acquire(self) -> None:
-        """Acquire a token from the semaphore."""
-        await self._semaphore.acquire()
+        pass
 
     def release(self) -> None:
-        """Release a token back to the semaphore."""
-        self._semaphore.release()
+        pass
 
     @property
     def total_tokens(self) -> int:
-        """Get the number of tokens currently available."""
-        if self._semaphore_instance is None:
-            return self._total_tokens
-        return self._semaphore_instance._value
+        pass
 
     @total_tokens.setter
     def total_tokens(self, value: int) -> None:
-        self._total_tokens = value
-        self._semaphore_instance = None
+        pass
 
     async def __aenter__(self) -> None:
         """Async context manager entry."""
@@ -150,24 +128,7 @@ def run_(async_function: "Callable[ParamSpecT, Coroutine[Any, Any, ReturnT]]") -
 
     @functools.wraps(async_function)
     def wrapper(*args: "ParamSpecT.args", **kwargs: "ParamSpecT.kwargs") -> "ReturnT":
-        partial_f = functools.partial(async_function, *args, **kwargs)
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            loop = None
-
-        if loop is not None:
-            if loop.is_running():
-                import concurrent.futures
-
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(asyncio.run, partial_f())
-                    return future.result()
-            else:
-                return asyncio.run(partial_f())
-        if uvloop and sys.platform != "win32":
-            uvloop.install()  # pyright: ignore[reportUnknownMemberType]
-        return asyncio.run(partial_f())
+        pass
 
     return wrapper
 
@@ -188,36 +149,7 @@ def await_(
 
     @functools.wraps(async_function)
     def wrapper(*args: "ParamSpecT.args", **kwargs: "ParamSpecT.kwargs") -> "ReturnT":
-        partial_f = functools.partial(async_function, *args, **kwargs)
-        try:
-            loop = asyncio.get_running_loop()
-        except RuntimeError:
-            if raise_sync_error:
-                msg = "await_ called without a running event loop and raise_sync_error=True"
-                raise RuntimeError(msg) from None
-            return asyncio.run(partial_f())
-        else:
-            if loop.is_running():
-                try:
-                    current_task = asyncio.current_task(loop=loop)
-                except RuntimeError:
-                    current_task = None
-
-                if current_task is not None:
-                    # This is a workaround for sync-over-async calls from within a running loop.
-                    # It creates a future and then manually drives the event loop
-                    # until that future is resolved. This is not ideal and uses a
-                    # private API (`_run_once`), but it avoids deadlocking the loop.
-                    task = asyncio.ensure_future(partial_f(), loop=loop)
-                    while not task.done() and loop.is_running():
-                        loop._run_once()  # type: ignore[attr-defined]
-                    return task.result()
-                future = asyncio.run_coroutine_threadsafe(partial_f(), loop)
-                return future.result()
-            if raise_sync_error:
-                msg = "await_ found a non-running loop via get_running_loop()"
-                raise RuntimeError(msg)
-            return asyncio.run(partial_f())
+        pass
 
     return wrapper
 
@@ -237,10 +169,7 @@ def async_(
 
     @functools.wraps(function)
     async def wrapper(*args: "ParamSpecT.args", **kwargs: "ParamSpecT.kwargs") -> "ReturnT":
-        partial_f = functools.partial(function, *args, **kwargs)
-        used_limiter = limiter or _default_limiter
-        async with used_limiter:
-            return await asyncio.to_thread(partial_f)
+        pass
 
     return wrapper
 
@@ -261,21 +190,7 @@ def ensure_async_(
 
     @functools.wraps(function)
     async def wrapper(*args: "ParamSpecT.args", **kwargs: "ParamSpecT.kwargs") -> "ReturnT":
-        result = function(*args, **kwargs)
-        if inspect.isawaitable(result):
-            return await result
-        # Check if we're in an async context already
-        try:
-            # If we can get the current event loop, we're in async context
-            _ = asyncio.get_running_loop()
-            state = _get_thread_state()
-            if state.in_thread_consistent_context:
-                return result
-
-        except RuntimeError:
-            # No event loop, need to run in thread
-            return await async_(lambda: result)()
-        return result
+        pass
 
     return wrapper
 
@@ -286,16 +201,12 @@ class _ContextManagerWrapper(Generic[T]):
         self._executor: Optional[concurrent.futures.ThreadPoolExecutor] = None
 
     async def __aenter__(self) -> T:
-        # Use a single thread executor to ensure same thread for enter/exit
 
         loop = asyncio.get_running_loop()
         self._executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
 
         def _enter_with_flag() -> T:
-            # Set thread-local flag to indicate we're in a thread-consistent context
-            state = _get_thread_state()
-            state.in_thread_consistent_context = True
-            return self._cm.__enter__()
+            pass
 
         future = loop.run_in_executor(self._executor, _enter_with_flag)
         return await future
@@ -306,26 +217,18 @@ class _ContextManagerWrapper(Generic[T]):
         exc_val: "Optional[BaseException]",
         exc_tb: "Optional[TracebackType]",
     ) -> "Optional[bool]":
-        # Use the same executor to ensure same thread
         if self._executor is None:
-            # Fallback to any thread if executor wasn't created
             return await asyncio.to_thread(self._cm.__exit__, exc_type, exc_val, exc_tb)
 
         loop = asyncio.get_running_loop()
         try:
 
             def _exit_with_flag_clear() -> "Optional[bool]":
-                try:
-                    return self._cm.__exit__(exc_type, exc_val, exc_tb)
-                finally:
-                    # Clear thread-local flag when exiting
-                    state = _get_thread_state()
-                    state.in_thread_consistent_context = False
+                pass
 
             future = loop.run_in_executor(self._executor, _exit_with_flag_clear)
             return await future
         finally:
-            # Clean up the executor
             self._executor.shutdown(wait=False)
             self._executor = None
 
@@ -347,25 +250,4 @@ def with_ensure_async_(
 
 
 async def get_next(iterable: Any, default: Any = NO_VALUE, *args: Any) -> Any:  # pragma: no cover
-    """Return the next item from an async iterator.
-
-    Args:
-        iterable: An async iterable.
-        default: An optional default value to return if the iterable is empty.
-        *args: The remaining args
-
-    Returns:
-        The next value of the iterable.
-
-    Raises:
-        StopAsyncIteration: The iterable given is not async.
-    """
-    has_default = bool(not isinstance(default, NoValue))
-    try:
-        return await iterable.__anext__()
-
-    except StopAsyncIteration as exc:
-        if has_default:
-            return default
-
-        raise StopAsyncIteration from exc
+    pass

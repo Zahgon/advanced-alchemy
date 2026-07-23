@@ -32,7 +32,6 @@ __all__ = (
 
 @dataclass
 class AsyncSessionConfig(GenericSessionConfig[AsyncConnection, AsyncEngine, AsyncSession]):
-    """SQLAlchemy async session config."""
 
     sync_session_class: "Optional[Union[type[Session], EmptyType]]" = Empty
     """A :class:`Session <sqlalchemy.orm.Session>` subclass or other callable which will be used to construct the
@@ -44,40 +43,11 @@ class AsyncSessionConfig(GenericSessionConfig[AsyncConnection, AsyncEngine, Asyn
 
 @dataclass
 class AlembicAsyncConfig(GenericAlembicConfig):
-    """Configuration for an Async Alembic's Config class.
-
-    .. seealso::
-        https://alembic.sqlalchemy.org/en/latest/api/config.html
-    """
+    pass
 
 
 @dataclass
 class SQLAlchemyAsyncConfig(GenericSQLAlchemyConfig[AsyncEngine, AsyncSession, async_sessionmaker[AsyncSession]]):
-    """Async SQLAlchemy Configuration.
-
-    Note:
-        The alembic configuration options are documented in the Alembic documentation.
-
-    Example:
-        Basic async configuration::
-
-            config = SQLAlchemyAsyncConfig(
-                connection_string="postgresql+asyncpg://user:pass@localhost/db",
-            )
-
-        Configuration with read/write routing::
-
-            from advanced_alchemy.config.routing import RoutingConfig
-
-            config = SQLAlchemyAsyncConfig(
-                routing_config=RoutingConfig(
-                    primary_connection_string="postgresql+asyncpg://user:pass@primary/db",
-                    read_replicas=[
-                        "postgresql+asyncpg://user:pass@replica/db"
-                    ],
-                ),
-            )
-    """
 
     create_engine_callable: "Callable[[str], AsyncEngine]" = create_async_engine
     """Callable that creates an :class:`AsyncEngine <sqlalchemy.ext.asyncio.AsyncEngine>` instance or instance of its
@@ -104,15 +74,12 @@ class SQLAlchemyAsyncConfig(GenericSQLAlchemyConfig[AsyncEngine, AsyncSession, a
     """
 
     def __post_init__(self) -> None:
-        # Validate routing config vs connection_string
         if self.routing_config is not None and self.connection_string is not None:
             msg = "Provide either 'connection_string' or 'routing_config', not both"
             raise ImproperConfigurationError(msg)
-        # If routing_config is set, use its primary as the connection_string for compatibility
         if self.routing_config is not None:
             self.connection_string = self.routing_config.primary_connection_string
             if self.connection_string is None:
-                # Try to get from default group engines
                 configs = self.routing_config.get_engine_configs(self.routing_config.default_group)
                 if configs:
                     self.connection_string = configs[0].connection_string
@@ -145,7 +112,6 @@ class SQLAlchemyAsyncConfig(GenericSQLAlchemyConfig[AsyncEngine, AsyncSession, a
             touch_updated_timestamp,
         )
 
-        # Use routing session maker if routing is configured
         if self.routing_config is not None:
             from advanced_alchemy.routing import RoutingAsyncSessionMaker
 
@@ -164,9 +130,6 @@ class SQLAlchemyAsyncConfig(GenericSQLAlchemyConfig[AsyncEngine, AsyncSession, a
                 self.session_maker,  # pyright: ignore[reportUnknownMemberType]
             )
 
-            # async_sessionmaker does not support Session-level events directly.
-            # Create a sync sessionmaker, register events on it, and inject it
-            # as sync_session_class so events fire on the underlying sync Session.
             sync_maker = sync_sessionmaker()
             if self.enable_file_object_listener:
                 event.listen(sync_maker, "before_flush", AsyncFileObjectListener.before_flush)

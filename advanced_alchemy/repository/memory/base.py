@@ -101,20 +101,10 @@ class InMemoryStore(Generic[T]):
         return list(self._store.values())
 
     def list(self) -> List[T]:
-        """.. deprecated:: 1.10.0
-        Use :meth:`get_all` instead.
-        """
-        warn_deprecation(
-            version="1.10.0",
-            deprecated_name="list",
-            kind="method",
-            removal_in="2.0.0",
-            alternative="get_all",
-        )
-        return self.get_all()
+        pass
 
     def remove_all(self) -> None:
-        self._store = {}
+        pass
 
     def __contains__(self, obj: T) -> bool:
         try:
@@ -143,7 +133,7 @@ class MultiStore(Generic[T]):
         return type(obj)
 
     def remove_all(self) -> None:
-        self._store = defaultdict(self.store_type)
+        pass
 
 
 class SQLAlchemyInMemoryStore(InMemoryStore[ModelT]):
@@ -206,7 +196,6 @@ class SQLAlchemyInMemoryStore(InMemoryStore[ModelT]):
                         if local_value := getattr(data, local.key):
                             setattr(elem, remote.key, local_value)
                         self._update_relationship(elem, data)
-                    # Remove duplicates added by orm when updating list items
                     if isinstance(value, list):
                         setattr(data, relationship.key, type(value)(set(value)))  # pyright: ignore[reportUnknownArgumentType]
                 else:
@@ -223,21 +212,13 @@ class SQLAlchemyInMemoryStore(InMemoryStore[ModelT]):
         for elem in object_mapper(data).c:
             default = getattr(elem, "default", MISSING)
             value = getattr(data, elem.key, MISSING)
-            # If value is MISSING, it may be a declared_attr whose name can't be
-            # determined from the column/relationship element returned
             if value is not MISSING and not value and not isinstance(default, _MISSING) and default is not None:
                 if default.is_scalar:
                     default_value: Any = default.arg
                 elif default.is_callable:
                     default_callable = default.arg.__func__ if isinstance(default.arg, staticmethod) else default.arg  # pyright: ignore[reportUnknownMemberType]
                     if (
-                        # Eager test because inspect.signature() does not
-                        # recognize builtins
                         hasattr(builtins, default_callable.__name__)
-                        # If present, context contains information about the current
-                        # statement and can be used to access values from other columns.
-                        # As we can't reproduce such context in Pydantic, we don't want
-                        # include a default_factory in that case.
                         or "context" not in signature(default_callable).parameters
                     ):
                         default_value = default.arg({})  # pyright: ignore
@@ -276,10 +257,8 @@ class SQLAlchemyInMemoryStore(InMemoryStore[ModelT]):
         pk_columns = mapper.primary_key
 
         if len(pk_columns) == 1:
-            # Single PK - use simple string representation
             return str(getattr(obj, self.id_attribute))
 
-        # Composite PK - use tuple of all PK values
         pk_values = tuple(getattr(obj, col.name) for col in pk_columns)
         return str(pk_values)
 
@@ -335,7 +314,6 @@ class SQLAlchemyMultiStore(MultiStore[ModelT]):
         for relationship in obj_mapper.relationships:
             for column in relationship.local_columns:
                 column_relationships[column] = relationship
-        # sourcery skip: assign-if-exp
         if state := inspect(data):
             new_attrs: dict[str, Any] = state.dict
         else:

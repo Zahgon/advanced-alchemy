@@ -1,4 +1,3 @@
-"""Utility functions for file object types."""
 
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Optional
@@ -18,7 +17,6 @@ def get_mtime_equivalent(info: dict[str, Any]) -> Optional[float]:
     Returns:
         Standardized timestamp or None if not available
     """
-    # Check these keys in order of preference
     mtime_keys = (
         "mtime",
         "last_modified",
@@ -53,7 +51,6 @@ def get_or_generate_etag(file_object: "FileObject", info: dict[str, Any], modifi
     Returns:
         Standardized etag or None if not available
     """
-    # Check these keys in order of preference
     etag_keys = (
         "e_tag",
         "etag",

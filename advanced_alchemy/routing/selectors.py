@@ -1,8 +1,3 @@
-"""Replica selectors for read/write routing.
-
-This module provides different strategies for selecting which read replica
-to use for read operations.
-"""
 
 import secrets
 import threading
@@ -28,14 +23,6 @@ EngineT = TypeVar("EngineT", bound="Union[Engine, AsyncEngine]")
 
 
 class EngineSelector(ABC, Generic[EngineT]):
-    """Abstract base class for engine selection strategies.
-
-    Subclasses implement different algorithms for choosing which
-    engine to use for operations.
-
-    Attributes:
-        _engines: List of engines to select from.
-    """
 
     __slots__ = ("_engines",)
 
@@ -48,38 +35,18 @@ class EngineSelector(ABC, Generic[EngineT]):
         self._engines = engines
 
     def has_engines(self) -> bool:
-        """Check if any engines are configured.
-
-        Returns:
-            ``True`` if at least one engine is available.
-        """
-        return len(self._engines) > 0
+        pass
 
     def has_replicas(self) -> bool:
-        """Check if any replicas are configured (alias for has_engines).
-
-        Returns:
-            ``True`` if at least one engine is available.
-        """
-        return self.has_engines()
+        pass
 
     @property
     def engines(self) -> list[EngineT]:
-        """Get the list of engines.
-
-        Returns:
-            List of configured engines.
-        """
-        return self._engines
+        pass
 
     @property
     def replicas(self) -> list[EngineT]:
-        """Get the list of replica engines (alias for engines).
-
-        Returns:
-            List of configured engines.
-        """
-        return self.engines
+        pass
 
     @abstractmethod
     def next(self) -> EngineT:
@@ -94,28 +61,10 @@ class EngineSelector(ABC, Generic[EngineT]):
         ...
 
 
-# Alias for backward compatibility
 ReplicaSelector = EngineSelector
 
 
 class RoundRobinSelector(EngineSelector[EngineT]):
-    """Round-robin engine selection.
-
-    Cycles through engines in order, distributing load evenly
-    across all available engines.
-
-    This selector is thread-safe.
-
-    Example:
-        Creating a round-robin selector::
-
-            selector = RoundRobinSelector(engines)
-            engine1 = selector.next()
-            engine2 = selector.next()
-            engine3 = selector.next()
-
-        This cycles through engines in order and wraps back to the first.
-    """
 
     __slots__ = ("_cycle", "_lock")
 
@@ -146,18 +95,6 @@ class RoundRobinSelector(EngineSelector[EngineT]):
 
 
 class RandomSelector(EngineSelector[EngineT]):
-    """Random engine selection.
-
-    Selects engines randomly, which can help with load distribution
-    when engines have varying capacity or when you want to avoid
-    predictable patterns.
-
-    Example:
-        Creating a random selector::
-
-            selector = RandomSelector(engines)
-            engine = selector.next()
-    """
 
     __slots__ = ()
 

@@ -1,31 +1,3 @@
-"""Configurable JSON serialization with Protocol-based architecture.
-
-This module provides a flexible serialization system that supports:
-- Custom type encoders via the ``type_encoders`` parameter
-- Multiple backend support (msgspec, orjson, standard library)
-- Thread-safe caching of serializer instances
-- Integration with Litestar's type_encoders pattern
-
-Example:
-    Basic usage with default encoders::
-
-        >>> from advanced_alchemy.utils.serialization import encode_json, decode_json
-        >>> import datetime
-        >>> encode_json({"date": datetime.date.today()})
-        '{"date":"2025-12-17"}'
-
-    Custom type encoders::
-
-        >>> from decimal import Decimal
-        >>> class Money:
-        ...     def __init__(self, amount: Decimal):
-        ...         self.amount = amount
-        >>> encode_json(
-        ...     {"price": Money(Decimal("19.99"))},
-        ...     type_encoders={Money: lambda m: str(m.amount)}
-        ... )
-        '{"price":"19.99"}'
-"""
 
 import datetime
 import enum
@@ -167,7 +139,6 @@ __all__ = (
     "unstructure",
 )
 
-# Type aliases
 TypeEncodersMap = Mapping[type, Callable[[Any], Any]]
 """Mapping of types to encoder functions for custom serialization."""
 
@@ -205,7 +176,6 @@ class _HasDictAttribute(Protocol):
 
 @dataclass(frozen=True)
 class SchemaDumpConfig:
-    """Configuration for dumping schema-like service input data."""
 
     exclude_unset: bool = True
     exclude_none: bool = False
@@ -236,9 +206,6 @@ def _get_pydantic_missing_sentinel() -> Any:
     return MISSING
 
 
-# ============================================================================
-# Helper functions
-# ============================================================================
 
 
 def convert_datetime_to_gmt_iso(dt: datetime.datetime) -> str:
@@ -293,10 +260,7 @@ def get_type_adapter(f: "type[T]") -> Any:
 
 @lru_cache(maxsize=128, typed=True)
 def get_attrs_fields(cls: Any) -> "tuple[Any, ...]":
-    """Caches and returns attrs fields for a given attrs class."""
-    if ATTRS_INSTALLED:
-        return fields(cls)  # type: ignore[no-any-return]
-    return ()
+    pass
 
 
 def is_dto_data(v: Any) -> TypeGuard[DTODataLike[Any]]:
@@ -349,13 +313,11 @@ def is_dataclass(obj: Any) -> TypeGuard[Any]:
 
 
 def is_dataclass_with_field(obj: Any, field_name: str) -> TypeGuard[object]:
-    """Check if an object is a dataclass and has a specific field."""
-    return is_dataclass(obj) and hasattr(obj, field_name)
+    pass
 
 
 def is_dataclass_without_field(obj: Any, field_name: str) -> TypeGuard[object]:
-    """Check if an object is a dataclass and does not have a specific field."""
-    return is_dataclass(obj) and not hasattr(obj, field_name)
+    pass
 
 
 def is_attrs_instance_with_field(v: Any, field_name: str) -> TypeGuard[AttrsLike]:
@@ -491,13 +453,8 @@ def _dump_msgspec_struct(data: StructLike, dump_config: SchemaDumpConfig) -> "di
 def _dump_attrs_instance(data: AttrsLike, dump_config: SchemaDumpConfig) -> "dict[str, Any]":
     """Dump an attrs instance according to the schema dump config."""
     if dump_config.exclude_sentinels or dump_config.exclude_none:
-        # Filter out attrs.NOTHING values for partial updates.
         def filter_unset_attrs(attr: Any, value: Any) -> bool:
-            if dump_config.exclude_sentinels and value is attrs_nothing:
-                return False
-            if dump_config.exclude_none and value is None:
-                return False
-            return not (dump_config.exclude_defaults and attr.default is not attrs_nothing and value == attr.default)
+            pass
 
         return asdict(data, filter=filter_unset_attrs)
     if CATTRS_INSTALLED:
@@ -603,9 +560,6 @@ def schema_dump(  # noqa: PLR0911
     return cast("ModelT", data)
 
 
-# ============================================================================
-# Default type encoders
-# ============================================================================
 
 
 def _build_default_type_encoders() -> dict[type, Callable[[Any], Any]]:
@@ -618,34 +572,26 @@ def _build_default_type_encoders() -> dict[type, Callable[[Any], Any]]:
         Dictionary mapping types to encoder functions.
     """
     encoders: dict[type, Callable[[Any], Any]] = {
-        # Datetime types
         datetime.datetime: convert_datetime_to_gmt_iso,
         datetime.date: convert_date_to_iso,
         datetime.time: lambda v: v.isoformat(),
         datetime.timedelta: lambda v: v.total_seconds(),
-        # Numeric types
         Decimal: str,  # Preserve precision as string
-        # UUID and path types
         UUID: str,
         Path: str,
         PurePath: str,
-        # Network types
         IPv4Address: str,
         IPv4Interface: str,
         IPv4Network: str,
         IPv6Address: str,
         IPv6Interface: str,
         IPv6Network: str,
-        # Collection types
         frozenset: list,
         set: list,
-        # Bytes
         bytes: lambda v: v.decode("utf-8", errors="replace"),
-        # Enum (use .value to get the underlying value)
         enum.Enum: lambda v: v.value,
     }
 
-    # Optional NumPy support
     if NUMPY_INSTALLED:
         import numpy as np
 
@@ -654,7 +600,6 @@ def _build_default_type_encoders() -> dict[type, Callable[[Any], Any]]:
         encoders[np.floating] = float
         encoders[np.bool_] = bool
 
-    # Optional Pydantic support
     if PYDANTIC_INSTALLED:
         from pydantic import BaseModel
 
@@ -687,35 +632,10 @@ Supported types:
 """
 
 
-# ============================================================================
-# Protocol and base classes
-# ============================================================================
 
 
 @runtime_checkable
 class JSONSerializer(Protocol):
-    """Protocol defining the JSON serialization interface.
-
-    Implement this protocol to create custom serializers that integrate
-    with Advanced Alchemy's serialization system.
-
-    Example:
-        >>> class MySerializer:
-        ...     def encode(
-        ...         self, data: Any, *, as_bytes: bool = False
-        ...     ) -> "Union[str, bytes]":
-        ...         # Custom encoding logic
-        ...         pass
-        ...
-        ...     def decode(
-        ...         self,
-        ...         data: "Union[str, bytes]",
-        ...         *,
-        ...         decode_bytes: bool = True,
-        ...     ) -> Any:
-        ...         # Custom decoding logic
-        ...         pass
-    """
 
     @overload
     def encode(self, data: Any, *, as_bytes: Literal[False] = ...) -> str: ...
@@ -752,11 +672,6 @@ class JSONSerializer(Protocol):
 
 
 class BaseJSONSerializer(ABC):
-    """Abstract base class for JSON serializers.
-
-    Provides common functionality for serializer implementations including
-    type encoder merging and enc_hook creation.
-    """
 
     __slots__ = ("_custom_type_encoders", "_type_encoders")
 
@@ -826,28 +741,7 @@ class BaseJSONSerializer(ABC):
         return self._apply_custom_type_encoders(data)
 
     def _create_enc_hook(self) -> "Callable[[Any], Any]":
-        """Create an encoding hook function from type_encoders.
-
-        The hook walks the MRO of the value's type to find a matching
-        encoder, allowing encoders for parent classes to handle subclasses.
-
-        Returns:
-            Encoding hook function suitable for msgspec/orjson.
-        """
-        type_encoders = self._type_encoders
-
-        def enc_hook(value: Any) -> Any:
-            encoder = self._get_type_encoder(value, type_encoders)
-            if encoder is not None:
-                return encoder(value)
-            # Fallback: try string conversion
-            try:
-                return str(value)
-            except Exception as exc:
-                msg = f"Cannot serialize {type(value).__name__}"
-                raise TypeError(msg) from exc
-
-        return enc_hook
+        pass
 
     @overload
     @abstractmethod
@@ -872,27 +766,9 @@ class BaseJSONSerializer(ABC):
         ...
 
 
-# ============================================================================
-# Serializer implementations
-# ============================================================================
 
 
 class MsgspecSerializer(BaseJSONSerializer):
-    """High-performance JSON serializer using msgspec.
-
-    This is the preferred serializer when msgspec is available, offering
-    the best performance for JSON encoding/decoding.
-
-    Example:
-        >>> serializer = MsgspecSerializer()
-        >>> serializer.encode({"key": "value"})
-        '{"key":"value"}'
-
-        >>> # With custom type encoders
-        >>> serializer = MsgspecSerializer(type_encoders={set: sorted})
-        >>> serializer.encode({"items": {3, 1, 2}})
-        '{"items":[1,2,3]}'
-    """
 
     __slots__ = ("_decoder", "_enc_hook", "_encoder")
 
@@ -956,16 +832,6 @@ class MsgspecSerializer(BaseJSONSerializer):
 
 
 class OrjsonSerializer(BaseJSONSerializer):
-    """High-performance JSON serializer using orjson.
-
-    Provides excellent performance with native support for datetime,
-    UUID, and numpy serialization.
-
-    Example:
-        >>> serializer = OrjsonSerializer()
-        >>> serializer.encode({"key": "value"})
-        '{"key":"value"}'
-    """
 
     __slots__ = ("_enc_hook",)
 
@@ -1026,16 +892,6 @@ class OrjsonSerializer(BaseJSONSerializer):
 
 
 class StandardLibSerializer(BaseJSONSerializer):
-    """JSON serializer using Python's standard library.
-
-    Fallback serializer when neither msgspec nor orjson is available.
-    Slower than the alternatives but always available.
-
-    Example:
-        >>> serializer = StandardLibSerializer()
-        >>> serializer.encode({"key": "value"})
-        '{"key": "value"}'
-    """
 
     __slots__ = ("_enc_hook",)
 
@@ -1087,9 +943,6 @@ class StandardLibSerializer(BaseJSONSerializer):
         return json.loads(data)
 
 
-# ============================================================================
-# Serializer factory with caching
-# ============================================================================
 
 _serializer_cache: "dict[frozenset[tuple[type, int]], JSONSerializer]" = {}
 _cache_lock: Final[threading.RLock] = threading.RLock()
@@ -1163,12 +1016,9 @@ def get_serializer(type_encoders: "Optional[TypeEncodersMap]" = None) -> "JSONSe
                 _default_serializer = _create_default_serializer()
             return _default_serializer
 
-    # Create hashable cache key using type and function id
-    # Note: Different lambda objects create different keys even if equivalent
     try:
         cache_key = frozenset((k, id(v)) for k, v in type_encoders.items())
     except TypeError:
-        # Fallback for unhashable keys - create without caching
         return _create_serializer(type_encoders)
 
     with _cache_lock:
@@ -1177,9 +1027,6 @@ def get_serializer(type_encoders: "Optional[TypeEncodersMap]" = None) -> "JSONSe
         return _serializer_cache[cache_key]
 
 
-# ============================================================================
-# Public API functions
-# ============================================================================
 
 
 @overload
@@ -1321,11 +1168,9 @@ def decode_complex_type(value: Any) -> Any:
     if not isinstance(value, dict):
         return value
 
-    # Decode any nested values first
     value_dict = cast("dict[Any, Any]", value)  # type: ignore[redundant-cast]
     decoded: dict[str, Any] = {str(k): decode_complex_type(v) for k, v in value_dict.items()}
 
-    # Then decode "typed" marker dicts
     if "__type__" in decoded and "value" in decoded:
         return _decode_typed_marker(decoded)
 

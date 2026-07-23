@@ -1,14 +1,3 @@
-# pyright: reportUnsupportedDunderAll=false
-"""Deprecated shim for ``advanced_alchemy._serialization``.
-
-Re-exports the public surface that lived here in v1.x from its new
-locations under :mod:`advanced_alchemy.utils.serialization` and
-:mod:`advanced_alchemy.typing`.  Importing any name from this module
-emits a :class:`DeprecationWarning` via the project's
-:func:`~advanced_alchemy.utils.deprecation.warn_deprecation` helper.
-
-This module will be removed in 2.0.
-"""
 
 from typing import Any
 
@@ -25,9 +14,6 @@ _RENAMES: "dict[str, tuple[str, str]]" = {
     "convert_date_to_iso": ("advanced_alchemy.utils.serialization", "convert_date_to_iso"),
 }
 
-# Names below are resolved lazily via ``__getattr__`` for the deprecation
-# warning. ruff's F822 / pyright's reportUnsupportedDunderAll don't see them
-# at module level — that's the point.
 __all__ = (  # noqa: F822
     "PYDANTIC_INSTALLED",
     "BaseModel",

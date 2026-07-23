@@ -65,9 +65,6 @@ def open_fixture(fixtures_path: "Union[Path, AsyncPath]", fixture_name: str) -> 
 
     base_path = Path(fixtures_path)
 
-    # Try different file extensions in order of preference
-    # Include both case variations for better compatibility with database exports
-    # JSON formats take priority over CSV for backward compatibility
     file_variants = [
         (base_path / f"{fixture_name}.json", "json_plain"),
         (base_path / f"{fixture_name.upper()}.json.gz", "json_gzip"),  # Uppercase first (common for exports)
@@ -85,7 +82,6 @@ def open_fixture(fixtures_path: "Union[Path, AsyncPath]", fixture_name: str) -> 
     for fixture_path, file_type in file_variants:
         if fixture_path.exists():
             try:
-                # JSON handling
                 if file_type == "json_plain":
                     with fixture_path.open(mode="r", encoding="utf-8") as f:
                         f_data = f.read()
@@ -97,20 +93,17 @@ def open_fixture(fixtures_path: "Union[Path, AsyncPath]", fixture_name: str) -> 
                     return decode_json(f_data)
                 if file_type == "json_zip":
                     with zipfile.ZipFile(fixture_path, mode="r") as zf:
-                        # Look for JSON file inside zip
                         json_files = [name for name in zf.namelist() if name.endswith(".json")]
                         if not json_files:
                             msg = f"No JSON files found in zip archive: {fixture_path}"
                             raise ValueError(msg)
 
-                        # Use the first JSON file found, or prefer one matching the fixture name
                         json_file = next((name for name in json_files if name == f"{fixture_name}.json"), json_files[0])
 
                         with zf.open(json_file, mode="r") as f:
                             f_data = f.read().decode("utf-8")
                     return decode_json(f_data)
 
-                # CSV handling
                 if file_type == "csv_plain":
                     with fixture_path.open(mode="r", encoding="utf-8-sig", newline="") as f:
                         reader = csv.DictReader(f)
@@ -123,13 +116,11 @@ def open_fixture(fixtures_path: "Union[Path, AsyncPath]", fixture_name: str) -> 
                     return list(reader)
                 if file_type == "csv_zip":
                     with zipfile.ZipFile(fixture_path, mode="r") as zf:
-                        # Look for CSV file inside zip
                         csv_files = [name for name in zf.namelist() if name.endswith(".csv")]
                         if not csv_files:
                             msg = f"No CSV files found in zip archive: {fixture_path}"
                             raise ValueError(msg)
 
-                        # Use the first CSV file found, or prefer one matching the fixture name
                         csv_file = next((name for name in csv_files if name == f"{fixture_name}.csv"), csv_files[0])
 
                         with zf.open(csv_file, mode="r") as f:
@@ -141,44 +132,16 @@ def open_fixture(fixtures_path: "Union[Path, AsyncPath]", fixture_name: str) -> 
                 msg = f"Error reading fixture file {fixture_path}: {exc}"
                 raise OSError(msg) from exc
 
-    # No valid fixture file found
     msg = f"Could not find the {fixture_name} fixture (tried .json, .json.gz, .json.zip, .csv, .csv.gz, .csv.zip with case variations)"
     raise FileNotFoundError(msg)
 
 
 def _read_zip_file(path: "AsyncPath", name: str) -> str:
-    """Helper function to read JSON zip files."""
-    with zipfile.ZipFile(str(path), mode="r") as zf:
-        # Look for JSON file inside zip
-        json_files = [file for file in zf.namelist() if file.endswith(".json")]
-        if not json_files:
-            error_msg = f"No JSON files found in zip archive: {path}"
-            raise ValueError(error_msg)
-
-        # Use the first JSON file found, or prefer one matching the fixture name
-        json_file = next((file for file in json_files if file == f"{name}.json"), json_files[0])
-
-        with zf.open(json_file, mode="r") as f:
-            return f.read().decode("utf-8")
+    pass
 
 
 def _read_csv_zip_file(path: "AsyncPath", name: str) -> "list[dict[str, Any]]":
-    """Helper function to read CSV zip files."""
-    with zipfile.ZipFile(str(path), mode="r") as zf:
-        # Look for CSV file inside zip
-        csv_files = [file for file in zf.namelist() if file.endswith(".csv")]
-        if not csv_files:
-            error_msg = f"No CSV files found in zip archive: {path}"
-            raise ValueError(error_msg)
-
-        # Use the first CSV file found, or prefer one matching the fixture name
-        csv_file = next((file for file in csv_files if file == f"{name}.csv"), csv_files[0])
-
-        with zf.open(csv_file, mode="r") as f:
-            f_data = f.read().decode("utf-8-sig")
-
-    reader = csv.DictReader(io.StringIO(f_data))
-    return list(reader)
+    pass
 
 
 async def open_fixture_async(fixtures_path: "Union[Path, AsyncPath]", fixture_name: str) -> Any:
@@ -239,9 +202,6 @@ async def open_fixture_async(fixtures_path: "Union[Path, AsyncPath]", fixture_na
 
     base_path = AsyncPath(fixtures_path)
 
-    # Try different file extensions in order of preference
-    # Include both case variations for better compatibility with database exports
-    # JSON formats take priority over CSV for backward compatibility
     file_variants = [
         (base_path / f"{fixture_name}.json", "json_plain"),
         (base_path / f"{fixture_name.upper()}.json.gz", "json_gzip"),  # Uppercase first (common for exports)
@@ -259,36 +219,29 @@ async def open_fixture_async(fixtures_path: "Union[Path, AsyncPath]", fixture_na
     for fixture_path, file_type in file_variants:
         if await fixture_path.exists():
             try:
-                # JSON handling
                 if file_type == "json_plain":
                     async with await fixture_path.open(mode="r", encoding="utf-8") as f:
                         f_data = await f.read()
                     return decode_json(f_data)
                 if file_type == "json_gzip":
-                    # Read gzipped files using binary pattern
                     async with await fixture_path.open(mode="rb") as f:  # type: ignore[assignment]
                         compressed_json: bytes = await f.read()  # type: ignore[assignment]
 
-                    # Decompress in thread pool to avoid blocking
                     def _decompress_gzip(data: bytes) -> str:
-                        return gzip.decompress(data).decode("utf-8")
+                        pass
 
                     f_data = await async_(partial(_decompress_gzip, compressed_json))()
                     return decode_json(f_data)
                 if file_type == "json_zip":
-                    # Read zipped files in thread pool to avoid blocking
                     f_data = await async_(partial(_read_zip_file, fixture_path, fixture_name))()
                     return decode_json(f_data)
 
-                # CSV handling
                 if file_type == "csv_plain":
                     async with await fixture_path.open(mode="r", encoding="utf-8-sig") as f:
                         f_data = await f.read()
 
-                    # Parse CSV in thread pool to avoid blocking
                     def _parse_csv(data: str) -> "list[dict[str, Any]]":
-                        reader = csv.DictReader(io.StringIO(data))
-                        return list(reader)
+                        pass
 
                     return await async_(partial(_parse_csv, f_data))()
                 if file_type == "csv_gzip":
@@ -296,9 +249,7 @@ async def open_fixture_async(fixtures_path: "Union[Path, AsyncPath]", fixture_na
                         compressed_csv: bytes = await f.read()  # type: ignore[assignment]
 
                     def _decompress_and_parse_csv(data: bytes) -> "list[dict[str, Any]]":
-                        decompressed = gzip.decompress(data).decode("utf-8-sig")
-                        reader = csv.DictReader(io.StringIO(decompressed))
-                        return list(reader)
+                        pass
 
                     return await async_(partial(_decompress_and_parse_csv, compressed_csv))()
                 if file_type == "csv_zip":
@@ -307,6 +258,5 @@ async def open_fixture_async(fixtures_path: "Union[Path, AsyncPath]", fixture_na
                 msg = f"Error reading fixture file {fixture_path}: {exc}"
                 raise OSError(msg) from exc
 
-    # No valid fixture file found
     msg = f"Could not find the {fixture_name} fixture (tried .json, .json.gz, .json.zip, .csv, .csv.gz, .csv.zip with case variations)"
     raise FileNotFoundError(msg)

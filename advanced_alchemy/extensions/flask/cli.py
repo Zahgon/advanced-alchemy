@@ -1,7 +1,3 @@
-"""Command-line interface utilities for Flask integration.
-
-This module provides CLI commands for database management in Flask applications.
-"""
 
 from contextlib import suppress
 from typing import TYPE_CHECKING, cast

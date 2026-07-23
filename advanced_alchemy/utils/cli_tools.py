@@ -1,18 +1,3 @@
-"""Compatibility utilities for Click and Rich-Click.
-
-This module provides a small compatibility layer so CLI code can opt into
-alias support without depending on Rich-Click 1.9+ being installed. When
-Rich-Click with alias support is available it is used; otherwise a local
-``AliasedGroup`` implementation mimics the behaviour for plain Click (or
-older Rich-Click versions).
-
-Usage:
-    from advanced_alchemy.utils.cli_tools import click, group, command
-
-    @group(name="database", aliases=["db"])
-    def database_group():
-        ...
-"""
 
 import inspect
 from collections.abc import Iterable
@@ -59,11 +44,6 @@ def _supports_aliases_param(cls: type[Any]) -> bool:
 
 
 class AliasedGroup(click.Group):
-    """Click group that understands command aliases.
-
-    The implementation mirrors Rich-Click's alias handling so that plain
-    Click environments can keep working when ``aliases`` are supplied.
-    """
 
     def __init__(
         self,
@@ -83,28 +63,15 @@ class AliasedGroup(click.Group):
         aliases: Optional[Iterable[str]] = None,
         **kwargs: Any,
     ) -> None:
-        super().add_command(cmd, name, **kwargs)
-        command_name = name or cmd.name
-        if command_name is None:
-            return
-
-        all_aliases: tuple[str, ...] = tuple(aliases or ()) + tuple(getattr(cmd, "aliases", ()) or ())
-        for alias in all_aliases:
-            self._alias_mapping[alias] = command_name
-        self._alias_mapping.pop(command_name, None)
+        pass
 
     def get_command(self, ctx: click.Context, cmd_name: str) -> Optional[click.Command]:
-        resolved_name = self._alias_mapping.get(cmd_name, cmd_name)
-        return super().get_command(ctx, resolved_name)
+        pass
 
     def resolve_command(
         self, ctx: click.Context, args: list[str]
     ) -> tuple[Optional[str], Optional[click.Command], list[str]]:
-        cmd_name, cmd, remaining_args = super().resolve_command(ctx, args)
-        if cmd is None:
-            return cmd_name, cmd, remaining_args
-        canonical_name = cmd.name or cmd_name
-        return canonical_name, cmd, remaining_args
+        pass
 
 
 def _patch_group_class_for_aliases(group_cls: type[click.Group]) -> None:
@@ -132,24 +99,14 @@ def _patch_group_class_for_aliases(group_cls: type[click.Group]) -> None:
         aliases: Optional[Iterable[str]] = None,
         **kwargs: Any,
     ) -> None:
-        _original_add_command(self, cmd, name, **kwargs)
-        if not hasattr(self, "_alias_mapping"):
-            self._alias_mapping = {}  # type: ignore[attr-defined]
-        command_name = name or cmd.name
-        if command_name:
-            all_aliases = tuple(aliases or ()) + tuple(getattr(cmd, "aliases", ()) or ())
-            for alias in all_aliases:
-                self._alias_mapping[alias] = command_name  # type: ignore[attr-defined]
-            self._alias_mapping.pop(command_name, None)  # type: ignore[attr-defined]
+        pass
 
     def _patched_get_command(
         self: click.Group,
         ctx: click.Context,
         cmd_name: str,
     ) -> Optional[click.Command]:
-        alias_mapping: dict[str, str] = getattr(self, "_alias_mapping", {})
-        resolved_name: str = alias_mapping.get(cmd_name, cmd_name)
-        return _original_get_command(self, ctx, resolved_name)
+        pass
 
     group_cls.add_command = _patched_add_command  # type: ignore[method-assign]
     group_cls.get_command = _patched_get_command  # type: ignore[method-assign]
@@ -187,7 +144,7 @@ def _alias_enabled_group_class(cls: Optional[type[click.Group]], aliases: Option
         return base_cls
 
     class AliasedCustomGroup(AliasedGroup, base_cls):  # type: ignore[valid-type,misc]
-        """Hybrid group that adds alias handling to a custom group class."""
+        pass
 
     AliasedCustomGroup.__name__ = f"Aliased{base_cls.__name__}"
     return AliasedCustomGroup
@@ -218,9 +175,7 @@ def command(
     if aliases and not _supports_aliases_param(target_cls):
 
         def decorator(func: Callable[P, Any]) -> click.Command:
-            cmd = click.command(name=name, cls=target_cls, **attrs)(func)
-            cmd.aliases = tuple(aliases)  # type: ignore[attr-defined]
-            return cmd
+            pass
 
         return decorator
 

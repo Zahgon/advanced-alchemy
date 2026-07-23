@@ -1,14 +1,3 @@
-# ruff: noqa: RUF100, PLR0913, A002, DOC201, PLR6301, PLR0917, ARG004, ARG002, ARG001
-"""Foundational type shims for optional dependencies.
-
-Provides feature-detection flags and stub types used across the package
-when optional libraries (pydantic, msgspec, attrs, cattrs, litestar,
-sqlmodel, numpy) are not installed.
-
-This module is the single source of truth for ``*_INSTALLED`` flags and
-optional-dependency placeholder types.  Public re-exports live in
-:mod:`advanced_alchemy.typing`.
-"""
 
 import enum
 from dataclasses import dataclass
@@ -22,9 +11,6 @@ if TYPE_CHECKING:
     from sqlalchemy.sql import FromClause
 
 
-# ---------------------------------------------------------------------------
-# Feature-detection flags (use ``find_spec`` to avoid eagerly importing).
-# ---------------------------------------------------------------------------
 ARGON2_INSTALLED = find_spec("argon2") is not None
 ATTRS_INSTALLED = find_spec("attrs") is not None
 CATTRS_INSTALLED = find_spec("cattrs") is not None
@@ -40,37 +26,23 @@ PYOTP_INSTALLED = find_spec("pyotp") is not None
 SQLMODEL_INSTALLED = find_spec("sqlmodel") is not None
 
 
-# ---------------------------------------------------------------------------
-# Generic protocols and TypeVars.
-# ---------------------------------------------------------------------------
 T = TypeVar("T")
 T_co = TypeVar("T_co", covariant=True)
 
 
 @runtime_checkable
 class DataclassProtocol(Protocol):
-    """Protocol for instance checking dataclasses."""
 
     __dataclass_fields__: "ClassVar[dict[str, Any]]"
 
 
 @runtime_checkable
 class DictProtocol(Protocol):
-    """Protocol for objects with a __dict__ attribute."""
 
     __dict__: dict[str, Any]
 
 
-# ---------------------------------------------------------------------------
-# SQLModel placeholder.
-# ---------------------------------------------------------------------------
 class SQLModelBaseLike:
-    """Placeholder for sqlmodel.SQLModel when the package is not installed.
-
-    Declares the same structural attributes as :class:`ModelProtocol`
-    so that type checkers can see SQLModel ``table=True`` models as
-    protocol-compatible without requiring the real SQLModel package.
-    """
 
     if TYPE_CHECKING:
         __table__: "ClassVar[FromClause]"
@@ -86,11 +58,7 @@ else:
     SQLModelBase = SQLModelBaseLike  # type: ignore[assignment,misc]
 
 
-# ---------------------------------------------------------------------------
-# Pydantic shims.
-# ---------------------------------------------------------------------------
 class BaseModelLike:
-    """Placeholder implementation."""
 
     model_fields: ClassVar[dict[str, Any]] = {}
     __slots__ = ("__dict__", "__pydantic_extra__", "__pydantic_fields_set__", "__pydantic_private__")
@@ -132,12 +100,10 @@ class BaseModelLike:
         warnings: "Union[bool, Literal['none', 'warn', 'error']]" = True,  # noqa: ARG002
         serialize_as_any: bool = False,  # noqa: ARG002
     ) -> str:
-        """Placeholder implementation."""
-        return "{}"
+        pass
 
 
 class TypeAdapterStub:
-    """Placeholder implementation."""
 
     def __init__(
         self,
@@ -160,13 +126,11 @@ class TypeAdapterStub:
         context: "Optional[dict[str, Any]]" = None,  # noqa: ARG002
         experimental_allow_partial: "Union[bool, Literal['off', 'on', 'trailing-strings']]" = False,  # noqa: ARG002
     ) -> Any:
-        """Validate Python object."""
-        return object
+        pass
 
 
 @dataclass
 class FailFastStub:
-    """Placeholder implementation for FailFast."""
 
     fail_fast: bool = True
 
@@ -185,12 +149,8 @@ except ImportError:
     FailFast = FailFastStub  # type: ignore[assignment,misc]
 
 
-# ---------------------------------------------------------------------------
-# Msgspec shims.
-# ---------------------------------------------------------------------------
 @dataclass_transform()
 class StructLike:
-    """Placeholder implementation."""
 
     __struct_fields__: ClassVar[tuple[str, ...]] = ()
     __slots__ = ()
@@ -210,8 +170,7 @@ def convert_stub(  # noqa: PLR0913
     builtin_types: "Optional[Any]" = None,  # noqa: ARG001
     str_keys: bool = False,  # noqa: ARG001
 ) -> Any:
-    """Placeholder implementation."""
-    return {}
+    pass
 
 
 class UnsetTypeStub(enum.Enum):
@@ -238,12 +197,8 @@ except ImportError:
     convert = convert_stub
 
 
-# ---------------------------------------------------------------------------
-# Litestar DTO shims.
-# ---------------------------------------------------------------------------
 @runtime_checkable
 class DTODataLike(Protocol[T]):
-    """Placeholder implementation."""
 
     __slots__ = ("_backend", "_data_as_builtins")
 
@@ -254,8 +209,7 @@ class DTODataLike(Protocol[T]):
         return cast("T", kwargs)
 
     def update_instance(self, instance: T, **kwargs: Any) -> T:
-        """Update instance."""
-        return cast("T", kwargs)
+        pass
 
     def as_builtins(self) -> Any:
         """Convert to builtins."""
@@ -270,12 +224,8 @@ except ImportError:
     DTOData = DTODataLike  # type: ignore[assignment,misc]
 
 
-# ---------------------------------------------------------------------------
-# Attrs shims.
-# ---------------------------------------------------------------------------
 @dataclass_transform()
 class AttrsLike:
-    """Placeholder Implementation for attrs classes"""
 
     __attrs_attrs__: ClassVar[tuple[Any, ...]] = ()
     __slots__ = ()
@@ -289,32 +239,26 @@ class AttrsLike:
 
 
 def attrs_asdict_stub(*args: Any, **kwargs: Any) -> "dict[str, Any]":  # noqa: ARG001
-    """Placeholder implementation"""
-    return {}
+    pass
 
 
 def attrs_define_stub(*args: Any, **kwargs: Any) -> Any:  # noqa: ARG001
-    """Placeholder implementation"""
-    return lambda cls: cls  # pyright: ignore[reportUnknownVariableType,reportUnknownLambdaType]
+    pass
 
 
 def attrs_field_stub(*args: Any, **kwargs: Any) -> Any:  # noqa: ARG001
-    """Placeholder implementation"""
-    return None
+    pass
 
 
 def attrs_fields_stub(*args: Any, **kwargs: Any) -> "tuple[Any, ...]":  # noqa: ARG001
-    """Placeholder implementation"""
-    return ()
+    pass
 
 
 def attrs_has_stub(*args: Any, **kwargs: Any) -> bool:  # noqa: ARG001
-    """Placeholder implementation"""
-    return False
+    pass
 
 
 class AttrsNothingStub:
-    """Placeholder for attrs.NOTHING sentinel value"""
 
     def __repr__(self) -> str:
         return "NOTHING"
@@ -349,9 +293,6 @@ except ImportError:
     attrs_nothing = ATTRS_NOTHING_STUB  # type: ignore[assignment]
 
 
-# ---------------------------------------------------------------------------
-# Cattrs shims.
-# ---------------------------------------------------------------------------
 try:
     from cattrs import structure as cattrs_structure
     from cattrs import unstructure as cattrs_unstructure
@@ -366,11 +307,7 @@ except ImportError:
         return {}
 
 
-# ---------------------------------------------------------------------------
-# Generic sentinel for "no value supplied".
-# ---------------------------------------------------------------------------
 class EmptyEnum(enum.Enum):
-    """A sentinel enum used as placeholder."""
 
     EMPTY = 0
 

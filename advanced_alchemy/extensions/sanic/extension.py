@@ -31,12 +31,6 @@ __all__ = ("AdvancedAlchemy",)
 
 
 class AdvancedAlchemy(Extension):  # type: ignore[no-untyped-call]  # pyright: ignore[reportGeneralTypeIssues,reportUntypedBaseClass]
-    """Sanic extension for integrating Advanced Alchemy with SQLAlchemy.
-
-    Args:
-        config: One or more configurations for SQLAlchemy.
-        app: The Sanic application instance.
-    """
 
     name = "AdvancedAlchemy"
 
@@ -68,43 +62,17 @@ class AdvancedAlchemy(Extension):  # type: ignore[no-untyped-call]  # pyright: i
 
     @property
     def sanic_app(self) -> "Sanic[Any, Any]":
-        """The Sanic app.
-
-        Raises:
-            ImproperConfigurationError: If the app is not initialized.
-        """
-        if self._app is None:  # pragma: no cover
-            msg = "AdvancedAlchemy has not been initialized with a Sanic app."
-            raise ImproperConfigurationError(msg)
-        return self._app
+        pass
 
     @property
     def sqlalchemy_config(self) -> Sequence[Union["SQLAlchemyAsyncConfig", "SQLAlchemySyncConfig"]]:
-        """Current Advanced Alchemy configuration."""
-
-        return self._config
+        pass
 
     def startup(self, bootstrap: "Extend") -> None:  # pyright: ignore[reportUnknownParameterType,reportInvalidTypeForm]
-        """Advanced Alchemy Sanic extension startup hook.
-
-        Args:
-            bootstrap (sanic_ext.Extend): The Sanic extension bootstrap.
-        """
-        for config in self.sqlalchemy_config:
-            config.init_app(self.sanic_app, bootstrap)  # pyright: ignore[reportUnknownMemberType,reportUnknownArgumentType]
+        pass
 
     def map_configs(self) -> dict[str, Union["SQLAlchemyAsyncConfig", "SQLAlchemySyncConfig"]]:
-        """Maps the configs to the session bind keys.
-
-        Returns:
-            A dictionary mapping bind keys to SQLAlchemy configurations.
-        """
-        mapped_configs: dict[str, Union[SQLAlchemyAsyncConfig, SQLAlchemySyncConfig]] = {}
-        for config in self.sqlalchemy_config:
-            if config.bind_key is None:
-                config.bind_key = "default"
-            mapped_configs[config.bind_key] = config
-        return mapped_configs
+        pass
 
     def get_config(self, key: Optional[str] = None) -> Union["SQLAlchemyAsyncConfig", "SQLAlchemySyncConfig"]:
         """Get the config for the given key.
@@ -159,25 +127,11 @@ class AdvancedAlchemy(Extension):  # type: ignore[no-untyped-call]  # pyright: i
     async def with_async_session(
         self, key: Optional[str] = None
     ) -> AsyncGenerator["AsyncSession", None]:  # pragma: no cover
-        """Context manager for getting an async session.
-
-        Yields:
-            An AsyncSession instance.
-        """
-        config = self.get_async_config(key)
-        async with config.get_session() as session:
-            yield session
+        pass
 
     @contextmanager
     def with_sync_session(self, key: Optional[str] = None) -> Generator["Session", None]:  # pragma: no cover
-        """Context manager for getting a sync session.
-
-        Yields:
-            A Session instance.
-        """
-        config = self.get_sync_config(key)
-        with config.get_session() as session:
-            yield session
+        pass
 
     @overload
     @staticmethod
@@ -245,37 +199,17 @@ class AdvancedAlchemy(Extension):  # type: ignore[no-untyped-call]  # pyright: i
         config = self.get_config(key)
 
         def _get_session(request: "Request") -> Union["Session", "AsyncSession"]:
-            return self._get_session_from_request(request, config)
+            pass
 
         return _get_session
 
     def provide_async_session(
         self, key: Optional[str] = None
     ) -> Callable[["Request"], "AsyncSession"]:  # pragma: no cover
-        """Get async session provider for the given key.
-
-        Returns:
-            The async session provider for the given key.
-        """
-        config = self.get_async_config(key)
-
-        def _get_session(request: Request) -> "AsyncSession":
-            return self._get_session_from_request(request, config)
-
-        return _get_session
+        pass
 
     def provide_sync_session(self, key: Optional[str] = None) -> Callable[[Request], "Session"]:  # pragma: no cover
-        """Get sync session provider for the given key.
-
-        Returns:
-            The sync session provider for the given key.
-        """
-        config = self.get_sync_config(key)
-
-        def _get_session(request: Request) -> "Session":
-            return self._get_session_from_request(request, config)
-
-        return _get_session
+        pass
 
     def get_engine(self, key: Optional[str] = None) -> Union["Engine", "AsyncEngine"]:  # pragma: no cover
         """Get the engine for the given key.
@@ -287,63 +221,21 @@ class AdvancedAlchemy(Extension):  # type: ignore[no-untyped-call]  # pyright: i
         return config.get_engine()
 
     def get_async_engine(self, key: Optional[str] = None) -> "AsyncEngine":  # pragma: no cover
-        """Get the async engine for the given key.
-
-        Returns:
-            The async engine for the given key.
-        """
-        config = self.get_async_config(key)
-        return config.get_engine()
+        pass
 
     def get_sync_engine(self, key: Optional[str] = None) -> "Engine":  # pragma: no cover
-        """Get the sync engine for the given key.
-
-        Returns:
-            The sync engine for the given key.
-        """
-        config = self.get_sync_config(key)
-        return config.get_engine()
+        pass
 
     def provide_engine(
         self, key: Optional[str] = None
     ) -> Callable[[], Union["Engine", "AsyncEngine"]]:  # pragma: no cover
-        """Get the engine for the given key.
-
-        Returns:
-            A callable that returns the engine.
-        """
-        config = self.get_config(key)
-
-        def _get_engine() -> Union["Engine", "AsyncEngine"]:
-            return config.get_engine()
-
-        return _get_engine
+        pass
 
     def provide_async_engine(self, key: Optional[str] = None) -> Callable[[], "AsyncEngine"]:  # pragma: no cover
-        """Get the async engine for the given key.
-
-        Returns:
-            A callable that returns the engine.
-        """
-        config = self.get_async_config(key)
-
-        def _get_engine() -> "AsyncEngine":
-            return config.get_engine()
-
-        return _get_engine
+        pass
 
     def provide_sync_engine(self, key: Optional[str] = None) -> Callable[[], "Engine"]:  # pragma: no cover
-        """Get the sync engine for the given key.
-
-        Returns:
-            A callable that returns the engine.
-        """
-        config = self.get_sync_config(key)
-
-        def _get_engine() -> "Engine":
-            return config.get_engine()
-
-        return _get_engine
+        pass
 
     def add_session_dependency(
         self, session_type: type[Union["Session", "AsyncSession"]], key: Optional[str] = None
@@ -354,5 +246,4 @@ class AdvancedAlchemy(Extension):  # type: ignore[no-untyped-call]  # pyright: i
     def add_engine_dependency(
         self, engine_type: type[Union["Engine", "AsyncEngine"]], key: Optional[str] = None
     ) -> None:
-        """Add an engine dependency to the Sanic app."""
-        self.sanic_app.ext.add_dependency(engine_type, self.provide_engine(key))  # pyright: ignore[reportUnknownMemberType]
+        pass

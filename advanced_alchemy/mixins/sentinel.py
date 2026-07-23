@@ -11,7 +11,6 @@ class SentinelKwargs(TypedDict):
 
 @declarative_mixin
 class SentinelMixin:
-    """Mixin to add a sentinel column for SQLAlchemy models."""
 
     __abstract__ = True
     _sentinel_kwargs: SentinelKwargs = {}
@@ -23,13 +22,4 @@ class SentinelMixin:
 
     @declared_attr
     def _sentinel(cls) -> Mapped[int]:
-        return mapped_column(
-            name="sa_orm_sentinel",
-            insert_default=_InsertSentinelColumnDefault(),
-            _omit_from_statements=True,
-            insert_sentinel=True,
-            use_existing_column=True,
-            nullable=True,
-            sort_order=3001,
-            **cls._sentinel_kwargs,
-        )
+        pass

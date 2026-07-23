@@ -17,7 +17,6 @@ DEFAULT_BACKEND = (
 
 
 class StorageRegistry(metaclass=SingletonMeta):
-    """A provider for creating and managing threaded portals."""
 
     def __init__(
         self,
@@ -34,12 +33,7 @@ class StorageRegistry(metaclass=SingletonMeta):
         )
 
     def set_default_backend(self, default_backend: "Union[str, type[StorageBackend]]") -> None:
-        """Set the default storage backend.
-
-        Args:
-            default_backend: The default storage backend
-        """
-        self.default_backend = default_backend if isinstance(default_backend, str) else default_backend.__qualname__
+        pass
 
     def is_registered(self, key: str) -> bool:
         """Check if a storage backend is registered in the registry.
@@ -53,19 +47,7 @@ class StorageRegistry(metaclass=SingletonMeta):
         return key in self._registry
 
     def get_backend(self, key: str) -> "StorageBackend":
-        """Retrieve a configured storage backend from the registry.
-
-        Returns:
-            StorageBackend: The storage backend associaStorageBackendiven key.
-
-        Raises:
-            ImproperConfigurationError: If no storage backend is registered with the given key.
-        """
-        try:
-            return self._registry[key]
-        except KeyError as e:
-            msg = f'No storage backend registered with key "{key}"'
-            raise ImproperConfigurationError(msg) from e
+        pass
 
     @overload
     def register_backend(self, value: "str") -> None: ...
@@ -99,17 +81,13 @@ class StorageRegistry(metaclass=SingletonMeta):
             self._registry[value.key] = value
 
     def unregister_backend(self, key: str) -> None:
-        """Unregister a storage backend from the registry."""
-        if key in self._registry:
-            del self._registry[key]
+        pass
 
     def clear_backends(self) -> None:
-        """Clear the registry."""
-        self._registry.clear()
+        pass
 
     def registered_backends(self) -> list[str]:
-        """Return a list of all registered keys."""
-        return list(self._registry.keys())
+        pass
 
 
 storages = StorageRegistry()

@@ -1,8 +1,3 @@
-"""Session maker factories for read/write routing.
-
-This module provides session maker classes that create routing-aware sessions
-with properly configured primary and replica engines.
-"""
 
 from typing import Any, Callable, Optional
 
@@ -23,26 +18,6 @@ __all__ = (
 
 
 class RoutingSyncSessionMaker:
-    """Factory for creating sync routing sessions.
-
-    This class creates :class:`RoutingSyncSession` instances with properly
-    configured engines and routing selectors.
-
-    Example:
-        Creating a routing session maker::
-
-            maker = RoutingSyncSessionMaker(
-                routing_config=RoutingConfig(
-                    engines={
-                        "writer": ["postgresql://primary"],
-                        "reader": ["postgresql://replica1"],
-                    }
-                ),
-                engine_config={"pool_size": 10},
-            )
-
-            session = maker()
-    """
 
     __slots__ = (
         "_default_engine",
@@ -75,7 +50,6 @@ class RoutingSyncSessionMaker:
         self._engines: dict[str, list[Engine]] = {}
         self._selectors: dict[str, EngineSelector[Engine]] = {}
 
-        # Initialize engines and selectors for all groups
         for group in routing_config.engines:
             engines_for_group: list[Engine] = []
             for config in routing_config.get_engine_configs(group):
@@ -89,13 +63,10 @@ class RoutingSyncSessionMaker:
                     routing_config.routing_strategy,
                 )
 
-        # Set default engine (required)
         default_group = routing_config.default_group
         if (
             default_group not in self._engines or not self._engines[default_group]
         ) and not routing_config.primary_connection_string:
-            # Only raise if strict legacy check fails too?
-            # Actually, post_init maps primary_connection_string to engines, so we just check engines.
             msg = (
                 f"Default group '{default_group}' has no engines configured. "
                 "Ensure 'engines' contains this group or 'primary_connection_string' is set."
@@ -109,40 +80,14 @@ class RoutingSyncSessionMaker:
         connection_string: str,
         create_engine_callable: Callable[[str], Engine],
     ) -> Engine:
-        """Create an engine with the configured options.
-
-        Args:
-            connection_string: Database connection string.
-            create_engine_callable: Callable to create the engine.
-
-        Returns:
-            The created engine.
-        """
-        try:
-            return create_engine_callable(connection_string, **self._engine_config)
-        except TypeError:
-            config = self._engine_config.copy()
-            config.pop("json_deserializer", None)
-            config.pop("json_serializer", None)
-            return create_engine_callable(connection_string, **config)
+        pass
 
     def _create_selector(
         self,
         engines: list[Engine],
         strategy: RoutingStrategy,
     ) -> EngineSelector[Engine]:
-        """Create an engine selector for the given strategy.
-
-        Args:
-            engines: List of engines.
-            strategy: The routing strategy to use.
-
-        Returns:
-            The appropriate selector instance.
-        """
-        if strategy == RoutingStrategy.RANDOM:
-            return RandomSelector(engines)
-        return RoundRobinSelector(engines)
+        pass
 
     def __call__(self) -> RoutingSyncSession:
         """Create a new routing session.
@@ -164,21 +109,11 @@ class RoutingSyncSessionMaker:
 
     @property
     def primary_engine(self) -> Engine:
-        """Get the primary (default) engine.
-
-        Returns:
-            The primary database engine.
-        """
-        return self._default_engine
+        pass
 
     @property
     def replica_engines(self) -> list[Engine]:
-        """Get the replica engines (from read_group).
-
-        Returns:
-            List of replica database engines.
-        """
-        return self._engines.get(self._routing_config.read_group, [])
+        pass
 
     def close_all(self) -> None:
         """Close all engines and release connections.
@@ -191,27 +126,6 @@ class RoutingSyncSessionMaker:
 
 
 class RoutingAsyncSessionMaker:
-    """Factory for creating async routing sessions.
-
-    This class creates :class:`RoutingAsyncSession` instances with properly
-    configured async engines and routing selectors.
-
-    Example:
-        Creating an async routing session maker::
-
-            maker = RoutingAsyncSessionMaker(
-                routing_config=RoutingConfig(
-                    engines={
-                        "writer": ["postgresql+asyncpg://primary"],
-                        "reader": ["postgresql+asyncpg://replica1"],
-                    }
-                ),
-                engine_config={"pool_size": 10},
-            )
-
-            async with maker() as session:
-                result = await session.execute(select(User))
-    """
 
     __slots__ = (
         "_default_engine",
@@ -244,7 +158,6 @@ class RoutingAsyncSessionMaker:
         self._engines: dict[str, list[AsyncEngine]] = {}
         self._selectors: dict[str, EngineSelector[AsyncEngine]] = {}
 
-        # Initialize engines and selectors for all groups
         for group in routing_config.engines:
             engines_for_group: list[AsyncEngine] = []
             for config in routing_config.get_engine_configs(group):
@@ -258,7 +171,6 @@ class RoutingAsyncSessionMaker:
                     routing_config.routing_strategy,
                 )
 
-        # Set default engine (required)
         default_group = routing_config.default_group
         if default_group not in self._engines or not self._engines[default_group]:
             msg = (
@@ -274,40 +186,14 @@ class RoutingAsyncSessionMaker:
         connection_string: str,
         create_engine_callable: Callable[[str], AsyncEngine],
     ) -> AsyncEngine:
-        """Create an async engine with the configured options.
-
-        Args:
-            connection_string: Database connection string.
-            create_engine_callable: Callable to create the engine.
-
-        Returns:
-            The created async engine.
-        """
-        try:
-            return create_engine_callable(connection_string, **self._engine_config)
-        except TypeError:
-            config = self._engine_config.copy()
-            config.pop("json_deserializer", None)
-            config.pop("json_serializer", None)
-            return create_engine_callable(connection_string, **config)
+        pass
 
     def _create_selector(
         self,
         engines: list[AsyncEngine],
         strategy: RoutingStrategy,
     ) -> EngineSelector[AsyncEngine]:
-        """Create an engine selector for the given strategy.
-
-        Args:
-            engines: List of replica async engines.
-            strategy: The routing strategy to use.
-
-        Returns:
-            The appropriate selector instance.
-        """
-        if strategy == RoutingStrategy.RANDOM:
-            return RandomSelector(engines)
-        return RoundRobinSelector(engines)
+        pass
 
     def __call__(self) -> RoutingAsyncSession:
         """Create a new async routing session.
@@ -329,21 +215,11 @@ class RoutingAsyncSessionMaker:
 
     @property
     def primary_engine(self) -> AsyncEngine:
-        """Get the primary (default) async engine.
-
-        Returns:
-            The primary database async engine.
-        """
-        return self._default_engine
+        pass
 
     @property
     def replica_engines(self) -> list[AsyncEngine]:
-        """Get the replica async engines (from read_group).
-
-        Returns:
-            List of replica database async engines.
-        """
-        return self._engines.get(self._routing_config.read_group, [])
+        pass
 
     async def close_all(self) -> None:
         """Close all engines and release connections.

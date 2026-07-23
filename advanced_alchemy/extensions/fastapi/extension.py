@@ -47,19 +47,7 @@ def assign_cli_group(app: "FastAPI") -> None:  # pragma: no cover
         return
 
     def run_database_command(ctx: typer.Context) -> None:
-        database_group = register_database_commands(app)
-        args = list(ctx.args) or ["--help"]
-        try:
-            database_group.main(
-                args=args,
-                prog_name=ctx.info_name or database_group.name,
-                standalone_mode=False,
-            )
-        except ClickExit as e:
-            raise typer.Exit(e.exit_code) from e
-        except ClickException as e:
-            e.show()
-            raise typer.Exit(e.exit_code) from e
+        pass
 
     for name in ("database", "db"):
         fastapi_cli_app.command(
@@ -71,11 +59,6 @@ def assign_cli_group(app: "FastAPI") -> None:  # pragma: no cover
 
 
 class AdvancedAlchemy(StarletteAdvancedAlchemy):
-    """AdvancedAlchemy integration for FastAPI applications.
-
-    This class manages SQLAlchemy sessions and engine lifecycle within a FastAPI application.
-    It provides middleware for handling transactions based on commit strategies.
-    """
 
     def __init__(
         self,
@@ -124,34 +107,7 @@ class AdvancedAlchemy(StarletteAdvancedAlchemy):
         uniquify: Optional[bool] = None,
         count_with_window_function: Optional[bool] = None,
     ) -> "Callable[..., Union[AsyncGenerator[AsyncServiceT_co, None], Generator[SyncServiceT_co, None, None]]]":
-        """Provides a service instance for dependency injection.
-
-        Args:
-            service_class: The service class to provide.
-            key: Optional key for the service.
-            statement: Optional SQLAlchemy statement.
-            error_messages: Optional error messages.
-            load: Optional load specification.
-            execution_options: Optional execution options.
-            uniquify: Optional flag to uniquify the service.
-            count_with_window_function: Optional flag to use window function for counting.
-
-        Returns:
-            A callable that returns an async generator for async services or a generator for sync services.
-        """
-        from advanced_alchemy.extensions.fastapi.providers import provide_service as _provide_service
-
-        return _provide_service(
-            service_class,
-            extension=self,
-            key=key,
-            statement=statement,
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            uniquify=uniquify,
-            count_with_window_function=count_with_window_function,
-        )
+        pass
 
     @staticmethod
     def provide_filters(  # pragma: no cover

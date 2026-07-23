@@ -32,7 +32,6 @@ logger = logging.getLogger("advanced_alchemy")
 
 @declarative_mixin
 class UUIDPrimaryKey(SentinelMixin):
-    """UUID Primary Key Field Mixin."""
 
     id: Mapped[UUID] = mapped_column(default=uuid4, primary_key=True, sort_order=-100)
     """UUID Primary key column."""
@@ -40,7 +39,6 @@ class UUIDPrimaryKey(SentinelMixin):
 
 @declarative_mixin
 class UUIDv6PrimaryKey(SentinelMixin):
-    """UUID v6 Primary Key Field Mixin."""
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
@@ -57,7 +55,6 @@ class UUIDv6PrimaryKey(SentinelMixin):
 
 @declarative_mixin
 class UUIDv7PrimaryKey(SentinelMixin):
-    """UUID v7 Primary Key Field Mixin."""
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)

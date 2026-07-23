@@ -1,4 +1,3 @@
-"""Sync SQLAlchemy configuration module."""
 
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -27,42 +26,16 @@ __all__ = (
 
 @dataclass
 class SyncSessionConfig(GenericSessionConfig[Connection, Engine, Session]):
-    """Configuration for synchronous SQLAlchemy sessions."""
+    pass
 
 
 @dataclass
 class AlembicSyncConfig(GenericAlembicConfig):
-    """Configuration for Alembic's synchronous migrations.
-
-    For details see: https://alembic.sqlalchemy.org/en/latest/api/config.html
-    """
+    pass
 
 
 @dataclass
 class SQLAlchemySyncConfig(GenericSQLAlchemyConfig[Engine, Session, sessionmaker[Session]]):
-    """Synchronous SQLAlchemy Configuration.
-
-    Note:
-        The alembic configuration options are documented in the Alembic documentation.
-
-    Example:
-        Basic sync configuration::
-
-            config = SQLAlchemySyncConfig(
-                connection_string="postgresql://user:pass@localhost/db",
-            )
-
-        Configuration with read/write routing::
-
-            from advanced_alchemy.config.routing import RoutingConfig
-
-            config = SQLAlchemySyncConfig(
-                routing_config=RoutingConfig(
-                    primary_connection_string="postgresql://user:pass@primary/db",
-                    read_replicas=["postgresql://user:pass@replica/db"],
-                ),
-            )
-    """
 
     create_engine_callable: "Callable[[str], Engine]" = create_engine
     """Callable that creates an :class:`Engine <sqlalchemy.Engine>` instance or instance of its subclass."""
@@ -87,15 +60,12 @@ class SQLAlchemySyncConfig(GenericSQLAlchemyConfig[Engine, Session, sessionmaker
     """
 
     def __post_init__(self) -> None:
-        # Validate routing config vs connection_string
         if self.routing_config is not None and self.connection_string is not None:
             msg = "Provide either 'connection_string' or 'routing_config', not both"
             raise ImproperConfigurationError(msg)
-        # If routing_config is set, use its primary as the connection_string for compatibility
         if self.routing_config is not None:
             self.connection_string = self.routing_config.primary_connection_string
             if self.connection_string is None:
-                # Try to get from default group engines
                 configs = self.routing_config.get_engine_configs(self.routing_config.default_group)
                 if configs:
                     self.connection_string = configs[0].connection_string
@@ -128,7 +98,6 @@ class SQLAlchemySyncConfig(GenericSQLAlchemyConfig[Engine, Session, sessionmaker
             touch_updated_timestamp,
         )
 
-        # Use routing session maker if routing is configured
         if self.routing_config is not None:
             from advanced_alchemy.routing import RoutingSyncSessionMaker
 

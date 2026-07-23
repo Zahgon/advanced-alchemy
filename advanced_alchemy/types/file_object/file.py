@@ -1,4 +1,3 @@
-"""Generic unified storage protocol compatible with multiple backend implementations."""
 
 import mimetypes
 from pathlib import Path
@@ -17,13 +16,6 @@ if TYPE_CHECKING:
 
 
 class FileObject:
-    """Represents file metadata during processing using a dataclass structure.
-
-    This class provides a unified interface for handling file metadata and operations
-    across different storage backends.
-
-    Content or a source path can optionally be provided during initialization via kwargs, store it internally, and add save/save_async methods to persist this pending data using the configured backend.
-    """
 
     __slots__ = (
         "_checksum",
@@ -107,34 +99,27 @@ class FileObject:
 
     @property
     def backend(self) -> "StorageBackend":
-        if self._resolved_backend is None:
-            self._resolved_backend = (
-                storages.get_backend(self._raw_backend) if isinstance(self._raw_backend, str) else self._raw_backend
-            )
-        return self._resolved_backend
+        pass
 
     @property
     def filename(self) -> str:
-        return self.path
+        pass
 
     @property
     def content_type(self) -> str:
-        if self._content_type is None:
-            guessed_type, _ = mimetypes.guess_type(self._filename)
-            self._content_type = guessed_type or "application/octet-stream"
-        return self._content_type
+        pass
 
     @property
     def protocol(self) -> str:
-        return self.backend.protocol if self.backend else "file"
+        pass
 
     @property
     def path(self) -> str:
-        return self._to_filename or self._filename
+        pass
 
     @property
     def has_pending_data(self) -> bool:
-        return bool(self._pending_source_content or self._pending_source_path)
+        pass
 
     @property
     def metadata(self) -> dict[str, Any]:
@@ -146,43 +131,43 @@ class FileObject:
 
     @property
     def size(self) -> "Optional[int]":
-        return self._size
+        pass
 
     @size.setter
     def size(self, value: int) -> None:
-        self._size = value
+        pass
 
     @property
     def last_modified(self) -> "Optional[float]":
-        return self._last_modified
+        pass
 
     @last_modified.setter
     def last_modified(self, value: float) -> None:
-        self._last_modified = value
+        pass
 
     @property
     def checksum(self) -> "Optional[str]":
-        return self._checksum
+        pass
 
     @checksum.setter
     def checksum(self, value: str) -> None:
-        self._checksum = value
+        pass
 
     @property
     def etag(self) -> "Optional[str]":
-        return self._etag
+        pass
 
     @etag.setter
     def etag(self, value: str) -> None:
-        self._etag = value
+        pass
 
     @property
     def version_id(self) -> "Optional[str]":
-        return self._version_id
+        pass
 
     @version_id.setter
     def version_id(self, value: str) -> None:
-        self._version_id = value
+        pass
 
     def update_metadata(self, metadata: "dict[str, Any]") -> None:
         """Update the file metadata.
@@ -202,7 +187,6 @@ class FileObject:
         Returns:
             dict[str, Any]: A dictionary representation of the file information.
         """
-        # Use dataclasses.asdict and filter out the backend
         return {
             "filename": self.path,
             "content_type": self.content_type,
@@ -216,26 +200,10 @@ class FileObject:
         }
 
     def get_content(self, *, options: "Optional[dict[str, Any]]" = None) -> bytes:
-        """Get the file content from the storage backend.
-
-        Args:
-            options: Optional backend-specific options.
-
-        Returns:
-            bytes: The file content.
-        """
-        return self.backend.get_content(self.path, options=options)
+        pass
 
     async def get_content_async(self, *, options: "Optional[dict[str, Any]]" = None) -> bytes:
-        """Get the file content from the storage backend asynchronously.
-
-        Args:
-            options: Optional backend-specific options.
-
-        Returns:
-            bytes: The file content.
-        """
-        return await self.backend.get_content_async(self.path, options=options)
+        pass
 
     def sign(
         self,
@@ -243,25 +211,7 @@ class FileObject:
         expires_in: "Optional[int]" = None,
         for_upload: bool = False,
     ) -> str:
-        """Generate a signed URL for the file.
-
-        Args:
-            expires_in: Optional expiration time in seconds.
-            for_upload: Whether the URL is for upload.
-
-        Raises:
-            RuntimeError: If no signed URL is generated.
-
-        Returns:
-            str: The signed URL.
-        """
-        result = self.backend.sign(self.path, expires_in=expires_in, for_upload=for_upload)
-        if isinstance(result, list):
-            if not result:
-                msg = "No signed URL generated"
-                raise RuntimeError(msg)
-            return result[0]
-        return result
+        pass
 
     async def sign_async(
         self,
@@ -269,25 +219,7 @@ class FileObject:
         expires_in: "Optional[int]" = None,
         for_upload: bool = False,
     ) -> str:
-        """Generate a signed URL for the file asynchronously.
-
-        Args:
-            expires_in: Optional expiration time in seconds.
-            for_upload: Whether the URL is for upload.
-
-        Returns:
-            str: The signed URL.
-
-        Raises:
-            RuntimeError: If no signed URL is generated.
-        """
-        result = await self.backend.sign_async(self.path, expires_in=expires_in, for_upload=for_upload)
-        if isinstance(result, list):
-            if not result:
-                msg = "No signed URL generated"
-                raise RuntimeError(msg)
-            return result[0]
-        return result
+        pass
 
     def delete(self) -> None:
         """Delete the file from storage.
@@ -301,8 +233,7 @@ class FileObject:
         self.backend.delete_object(self.path)
 
     async def delete_async(self) -> None:
-        """Delete the file from storage asynchronously."""
-        await self.backend.delete_object_async(self.path)
+        pass
 
     def save(
         self,
@@ -341,8 +272,6 @@ class FileObject:
             msg = "No data provided and no pending content/path found to save."
             raise TypeError(msg)
 
-        # The backend's save method is expected to update the FileObject instance in-place
-        # and return the updated instance.
         updated_self = self.backend.save_object(
             file_object=self,
             data=data,
@@ -351,7 +280,6 @@ class FileObject:
             max_concurrency=max_concurrency,
         )
 
-        # Clear pending attributes after successful save
         self._pending_source_content = None
         self._pending_source_path = None
 
@@ -365,50 +293,7 @@ class FileObject:
         chunk_size: int = 5 * 1024 * 1024,
         max_concurrency: int = 12,
     ) -> "FileObject":
-        """Save data to the storage backend asynchronously.
-
-        If `data` is provided, it is used directly.
-        If `data` is None, checks internal source_content or source_path.
-        Clears pending attributes after successful save.
-        Uses asyncio.to_thread for reading source_path if backend doesn't handle Path directly.
-
-        Args:
-            data: Optional data to save (bytes, async iterator, file-like, Path, etc.).
-                  If None, internal pending data is used.
-            use_multipart: Passed to the backend's async save method.
-            chunk_size: Passed to the backend's async save method.
-            max_concurrency: Passed to the backend's async save method.
-
-        Returns:
-            The updated FileObject instance returned by the backend.
-
-        Raises:
-            TypeError: If trying to save sync data asynchronously.
-        """
-
-        if data is None and self._pending_source_content is not None:
-            data = self._pending_source_content
-        elif data is None and self._pending_source_path is not None:
-            data = self._pending_source_path
-
-        if data is None:
-            msg = "No data provided and no pending content/path found to save."
-            raise TypeError(msg)
-
-        # Backend's async save method updates the FileObject instance
-        updated_self = await self.backend.save_object_async(
-            file_object=self,
-            data=data,  # Pass the determined data source
-            use_multipart=use_multipart,
-            chunk_size=chunk_size,
-            max_concurrency=max_concurrency,
-        )
-
-        # Clear pending attributes after successful save
-        self._pending_source_content = None
-        self._pending_source_path = None
-
-        return updated_self
+        pass
 
     @classmethod
     def __get_pydantic_core_schema__(
@@ -436,25 +321,7 @@ class FileObject:
             raise MissingDependencyError(package="pydantic")
 
         def validate_from_dict(data: dict[str, Any]) -> "FileObject":
-            # We expect a dictionary derived from to_dict()
-            # We need to resolve the backend string back to an instance if needed
-            backend_input = data.get("backend")
-            if backend_input is None:
-                msg = "backend is required"
-                raise TypeError(msg)
-            key = backend_input if isinstance(backend_input, str) else backend_input.key
-            return cls(
-                backend=key,
-                filename=data["filename"],
-                to_filename=data.get("to_filename"),
-                content_type=data.get("content_type"),
-                size=data.get("size"),
-                last_modified=data.get("last_modified"),
-                checksum=data.get("checksum"),
-                etag=data.get("etag"),
-                version_id=data.get("version_id"),
-                metadata=data.get("metadata"),
-            )
+            pass
 
         typed_dict_schema = core_schema.typed_dict_schema(
             {

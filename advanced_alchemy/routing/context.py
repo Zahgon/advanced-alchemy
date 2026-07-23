@@ -1,8 +1,3 @@
-"""Context variables and context managers for read/write routing.
-
-This module provides the context-based state management for routing decisions,
-including the sticky-to-primary behavior after writes.
-"""
 
 from collections.abc import Generator
 from contextlib import contextmanager

@@ -24,13 +24,11 @@ if TYPE_CHECKING:
 
 
 class AlembicSpannerImpl(DefaultImpl):
-    """Alembic implementation for Spanner."""
 
     __dialect__ = "spanner+spanner"
 
 
 class AlembicDuckDBImpl(DefaultImpl):
-    """Alembic implementation for DuckDB."""
 
     __dialect__ = "duckdb"
 
@@ -88,7 +86,6 @@ class AlembicCommandConfig(_AlembicCommandConfig):
 
         _config_args = {} if config_args is None else dict(config_args)
 
-        # Prepare kwargs for super().__init__
         super_init_kwargs: dict[str, Any] = {
             "file_": file_,
             "ini_section": ini_section,
@@ -99,7 +96,6 @@ class AlembicCommandConfig(_AlembicCommandConfig):
             "attributes": attributes,
         }
 
-        # Inspect the parent class __init__ for toml_file parameter
         parent_init_sig = inspect.signature(super().__init__)
         if "toml_file" in parent_init_sig.parameters:
             super_init_kwargs["toml_file"] = toml_file
@@ -114,15 +110,7 @@ class AlembicCommandConfig(_AlembicCommandConfig):
         super().__init__(**super_init_kwargs)
 
     def get_template_directory(self) -> str:
-        """Return the directory where Alembic setup templates are found.
-
-        This method is used by the alembic ``init`` and ``list_templates``
-        commands.
-
-        """
-        if self.template_directory is not None:
-            return str(self.template_directory)
-        return super().get_template_directory()
+        pass
 
 
 class AlembicCommands:
@@ -368,24 +356,4 @@ class AlembicCommands:
         return migration_command.stamp(config=self.config, revision=revision, sql=sql, tag=tag, purge=purge)
 
     def _get_alembic_command_config(self) -> "AlembicCommandConfig":
-        """Get the Alembic command configuration.
-
-        Returns:
-            AlembicCommandConfig: The configuration for Alembic commands.
-        """
-        kwargs: dict[str, Any] = {}
-        if self.sqlalchemy_config.alembic_config.toml_file:
-            kwargs["toml_file"] = self.sqlalchemy_config.alembic_config.toml_file
-        if self.sqlalchemy_config.alembic_config.script_config:
-            kwargs["file_"] = self.sqlalchemy_config.alembic_config.script_config
-        if self.sqlalchemy_config.alembic_config.template_path:
-            kwargs["template_directory"] = self.sqlalchemy_config.alembic_config.template_path
-        kwargs.update(
-            {
-                "engine": self.sqlalchemy_config.get_engine(),
-                "version_table_name": self.sqlalchemy_config.alembic_config.version_table_name,
-            },
-        )
-        self.config = AlembicCommandConfig(**kwargs)
-        self.config.set_main_option("script_location", self.sqlalchemy_config.alembic_config.script_location)
-        return self.config
+        pass

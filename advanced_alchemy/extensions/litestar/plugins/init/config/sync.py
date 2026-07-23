@@ -54,19 +54,7 @@ def default_handler_maker(
     """
 
     def handler(message: "Message", scope: "Scope") -> None:
-        """Handle commit/rollback, closing and cleaning up sessions before sending.
-
-        Args:
-            message: ASGI-``Message``
-            scope: An ASGI-``Scope``
-
-        Returns:
-            None
-        """
-        session = cast("Optional[Session]", get_aa_scope_state(scope, session_scope_key))
-        if session and message["type"] in SESSION_TERMINUS_ASGI_EVENTS:
-            session.close()
-            delete_aa_scope_state(scope, session_scope_key)
+        pass
 
     return handler
 
@@ -106,31 +94,7 @@ def autocommit_handler_maker(
     commit_range = range(200, 400 if commit_on_redirect else 300)
 
     def handler(message: "Message", scope: "Scope") -> None:
-        """Handle commit/rollback, closing and cleaning up sessions before sending.
-
-        Args:
-            message: ASGI-``Message``
-            scope: An ASGI-``Scope``
-
-        """
-        session = cast("Optional[Session]", get_aa_scope_state(scope, session_scope_key))
-        try:
-            if session is not None and message["type"] == HTTP_RESPONSE_START:
-                if (message["status"] in commit_range or message["status"] in extra_commit_statuses) and message[
-                    "status"
-                ] not in extra_rollback_statuses:
-                    session.commit()
-                else:
-                    session.rollback()
-        except Exception:  # noqa: BLE001
-            logger.debug("Session commit/rollback failed during cleanup", exc_info=True)
-        finally:
-            if session and message["type"] in SESSION_TERMINUS_ASGI_EVENTS:
-                try:
-                    session.close()
-                except Exception:  # noqa: BLE001
-                    logger.debug("Session close failed during cleanup", exc_info=True)
-                delete_aa_scope_state(scope, session_scope_key)
+        pass
 
     return handler
 
@@ -140,7 +104,6 @@ autocommit_before_send_handler = autocommit_handler_maker()
 
 @dataclass
 class SQLAlchemySyncConfig(_SQLAlchemySyncConfig):
-    """Litestar Sync SQLAlchemy Configuration."""
 
     before_send_handler: Optional[
         Union["BeforeMessageSendHookHandler", Literal["autocommit", "autocommit_include_redirects"]]
@@ -173,11 +136,7 @@ class SQLAlchemySyncConfig(_SQLAlchemySyncConfig):
     """Sets the default exception handler on application start."""
 
     def _ensure_unique(self, registry_name: str, key: str, new_key: Optional[str] = None, _iter: int = 0) -> str:
-        new_key = new_key if new_key is not None else key
-        if new_key in getattr(self.__class__, registry_name, {}):
-            _iter += 1
-            new_key = self._ensure_unique(registry_name, key, f"{key}_{_iter}", _iter)
-        return new_key
+        pass
 
     def __post_init__(self) -> None:
         self.session_scope_key = self._ensure_unique("_SESSION_SCOPE_KEY_REGISTRY", self.session_scope_key)
@@ -219,29 +178,10 @@ class SQLAlchemySyncConfig(_SQLAlchemySyncConfig):
         self,
         app: "Litestar",
     ) -> "AsyncGenerator[None, None]":
-        deps = self.create_app_state_items()
-        app.state.update(deps)
-        try:
-            if self.create_all:
-                self.create_all_metadata(app)
-            yield
-        finally:
-            if self.engine_dependency_key in deps:
-                engine = deps[self.engine_dependency_key]
-                if hasattr(engine, "dispose"):
-                    cast("Engine", engine).dispose()
-            dispose_session_maker_sync(self.session_maker)
+        pass
 
     def provide_engine(self, state: "State") -> "Engine":
-        """Create an engine instance.
-
-        Args:
-            state: The ``Litestar.state`` instance.
-
-        Returns:
-            An engine instance.
-        """
-        return cast("Engine", state.get(self.engine_app_state_key))
+        pass
 
     def provide_session(self, state: "State", scope: "Scope") -> "Session":
         """Create a session instance.
@@ -253,12 +193,10 @@ class SQLAlchemySyncConfig(_SQLAlchemySyncConfig):
         Returns:
             A session instance.
         """
-        # Import locally to avoid potential circular dependency issues at module level
         from advanced_alchemy._listeners import set_async_context
 
         session = cast("Optional[Session]", get_aa_scope_state(scope, self.session_scope_key))
         if session is None:
-            # Reset routing context for request-scoped isolation when creating a new session
             reset_routing_context()
             session_maker = cast("Callable[[], Session]", state[self.session_maker_app_state_key])
             session = session_maker()
@@ -269,40 +207,13 @@ class SQLAlchemySyncConfig(_SQLAlchemySyncConfig):
 
     @property
     def signature_namespace(self) -> "dict[str, Any]":
-        """Return the plugin's signature namespace.
-
-        Returns:
-            A string keyed dict of names to be added to the namespace for signature forward reference resolution.
-        """
-        return {"Engine": Engine, "Session": Session}
+        pass
 
     def create_all_metadata(self, app: "Litestar") -> None:
-        """Create all metadata
-
-        Args:
-            app (Litestar): The ``Litestar`` instance
-        """
-        with self.get_engine().begin() as conn:
-            try:
-                metadata_registry.get(self.bind_key).create_all(bind=conn)
-            except OperationalError as exc:
-                console.print(f"[bold red] * Could not create target metadata.  Reason: {exc}")
+        pass
 
     def create_app_state_items(self) -> "dict[str, Any]":
-        """Key/value pairs to be stored in application state.
-
-        Returns:
-            A dictionary of key/value pairs to be stored in application state.
-        """
-        return {
-            self.engine_app_state_key: self.get_engine(),
-            self.session_maker_app_state_key: self.create_session_maker(),
-        }
+        pass
 
     def update_app_state(self, app: "Litestar") -> None:
-        """Set the app state with engine and session.
-
-        Args:
-            app: The ``Litestar`` instance.
-        """
-        app.state.update(self.create_app_state_items())
+        pass

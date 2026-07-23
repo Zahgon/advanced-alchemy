@@ -9,7 +9,6 @@ __all__ = ("OffsetPagination",)
 
 @dataclass
 class OffsetPagination(Generic[T]):
-    """Container for data returned using limit/offset pagination."""
 
     __slots__ = ("items", "limit", "offset", "total")
 

@@ -1,4 +1,3 @@
-"""Metadata for the Project."""
 
 from importlib.metadata import PackageNotFoundError, metadata, version  # pragma: no cover
 

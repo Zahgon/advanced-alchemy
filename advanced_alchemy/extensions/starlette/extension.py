@@ -25,17 +25,6 @@ if TYPE_CHECKING:
 
 
 class AdvancedAlchemy:
-    """AdvancedAlchemy integration for Starlette applications.
-
-    This class manages SQLAlchemy sessions and engine lifecycle within a Starlette application.
-    It provides middleware for handling transactions based on commit strategies.
-
-    Args:
-        config (advanced_alchemy.config.asyncio.SQLAlchemyAsyncConfig | advanced_alchemy.config.sync.SQLAlchemySyncConfig):
-            The SQLAlchemy configuration.
-        app (starlette.applications.Starlette | None):
-            The Starlette application instance. Defaults to None.
-    """
 
     def __init__(
         self,
@@ -58,97 +47,24 @@ class AdvancedAlchemy:
         return self._config
 
     def init_app(self, app: "Starlette") -> None:
-        """Initializes the Starlette application with SQLAlchemy engine and sessionmaker.
-
-        Sets up middleware and shutdown handlers for managing the database engine.
-
-        Args:
-            app (starlette.applications.Starlette): The Starlette application instance.
-
-        Raises:
-            advanced_alchemy.exceptions.ImproperConfigurationError:
-                If the application is not initialized.
-        """
-        self._app = app
-        unique_bind_keys = {config.bind_key for config in self.config}
-        if len(unique_bind_keys) != len(self.config):  # pragma: no cover
-            msg = "Please ensure that each config has a unique name for the `bind_key` attribute.  The default is `default` and can only be bound to a single engine."
-            raise ImproperConfigurationError(msg)
-
-        for config in self.config:
-            config.init_app(app)
-
-        app.state.advanced_alchemy = self
-
-        original_lifespan = app.router.lifespan_context
-
-        @asynccontextmanager
-        async def wrapped_lifespan(app: "Starlette") -> AsyncGenerator[Any, None]:  # pragma: no cover
-            async with self.lifespan(app), original_lifespan(app) as state:  # type: ignore[misc]
-                yield state
-
-        app.router.lifespan_context = wrapped_lifespan
+        pass
 
     @asynccontextmanager
     async def lifespan(self, app: "Starlette") -> AsyncGenerator[Any, None]:  # pragma: no cover
-        """Context manager for lifespan events.
-
-        Args:
-            app: The starlette application.
-
-        Yields:
-            None
-        """
-        await self.on_startup()
-        try:
-            yield
-        finally:
-            await self.on_shutdown()
+        pass
 
     @property
     def app(self) -> "Starlette":  # pragma: no cover
-        """Returns the Starlette application instance.
-
-        Raises:
-            advanced_alchemy.exceptions.ImproperConfigurationError:
-                If the application is not initialized.
-
-        Returns:
-            starlette.applications.Starlette: The Starlette application instance.
-        """
-        if self._app is None:  # pragma: no cover
-            msg = "Application not initialized. Did you forget to call init_app?"
-            raise ImproperConfigurationError(msg)
-
-        return self._app
+        pass
 
     async def on_startup(self) -> None:  # pragma: no cover
-        """Initializes the database."""
-        for config in self.config:
-            await config.on_startup()
+        pass
 
     async def on_shutdown(self) -> None:  # pragma: no cover
-        """Handles the shutdown event by disposing of the SQLAlchemy engine.
-
-        Ensures that all connections are properly closed during application shutdown.
-        """
-        for config in self.config:
-            await config.on_shutdown()
-        with contextlib.suppress(AttributeError, KeyError):
-            delattr(self.app.state, "advanced_alchemy")
+        pass
 
     def map_configs(self) -> dict[str, Union[SQLAlchemyAsyncConfig, SQLAlchemySyncConfig]]:
-        """Maps the configs to the session bind keys.
-
-        Returns:
-            A dictionary of config bind keys to configs.
-        """
-        mapped_configs: dict[str, Union[SQLAlchemyAsyncConfig, SQLAlchemySyncConfig]] = {}
-        for config in self.config:
-            if config.bind_key is None:
-                config.bind_key = "default"
-            mapped_configs[config.bind_key] = config
-        return mapped_configs
+        pass
 
     def get_config(self, key: Optional[str] = None) -> Union[SQLAlchemyAsyncConfig, SQLAlchemySyncConfig]:
         """Get the config for the given key.
@@ -209,25 +125,11 @@ class AdvancedAlchemy:
     async def with_async_session(
         self, key: Optional[str] = None
     ) -> AsyncGenerator["AsyncSession", None]:  # pragma: no cover
-        """Context manager for getting an async session.
-
-        Yields:
-            The async session for the given key.
-        """
-        config = self.get_async_config(key)
-        async with config.get_session() as session:
-            yield session
+        pass
 
     @contextmanager
     def with_sync_session(self, key: Optional[str] = None) -> Generator["Session", None]:  # pragma: no cover
-        """Context manager for getting a sync session.
-
-        Yields:
-            The sync session for the given key.
-        """
-        config = self.get_sync_config(key)
-        with config.get_session() as session:
-            yield session
+        pass
 
     @overload
     @staticmethod
@@ -313,46 +215,17 @@ class AdvancedAlchemy:
         config = self.get_config(key)
 
         def _get_session(request: Request) -> Union["Session", "AsyncSession"]:
-            set_async_context(isinstance(config, SQLAlchemyAsyncConfig))
-            return self._get_session_from_request(request, config)
+            pass
 
         return _get_session
 
     def provide_async_session(
         self, key: Optional[str] = None
     ) -> Callable[[Request], "AsyncSession"]:  # pragma: no cover
-        """Get the async session for the given key.
-
-        Args:
-            key: The key to get the session for.
-
-        Returns:
-            The async session for the given key.
-        """
-        config = self.get_async_config(key)
-
-        def _get_session(request: Request) -> "AsyncSession":
-            set_async_context(True)
-            return self._get_session_from_request(request, config)
-
-        return _get_session
+        pass
 
     def provide_sync_session(self, key: Optional[str] = None) -> Callable[[Request], "Session"]:  # pragma: no cover
-        """Get the sync session for the given key.
-
-        Args:
-            key: The key to get the session for.
-
-        Returns:
-            The sync session for the given key.
-        """
-        config = self.get_sync_config(key)
-
-        def _get_session(request: Request) -> "Session":
-            set_async_context(False)
-            return self._get_session_from_request(request, config)
-
-        return _get_session
+        pass
 
     def get_engine(self, key: Optional[str] = None) -> Union["Engine", "AsyncEngine"]:  # pragma: no cover
         """Get the engine for the given key.
@@ -367,75 +240,18 @@ class AdvancedAlchemy:
         return config.get_engine()
 
     def get_async_engine(self, key: Optional[str] = None) -> "AsyncEngine":  # pragma: no cover
-        """Get the async engine for the given key.
-
-        Args:
-            key: The key to get the engine for.
-
-        Returns:
-            The async engine for the given key.
-        """
-        config = self.get_async_config(key)
-        return config.get_engine()
+        pass
 
     def get_sync_engine(self, key: Optional[str] = None) -> "Engine":  # pragma: no cover
-        """Get the sync engine for the given key.
-
-        Args:
-            key: The key to get the engine for.
-
-        Returns:
-            The sync engine for the given key.
-        """
-        config = self.get_sync_config(key)
-        return config.get_engine()
+        pass
 
     def provide_engine(
         self, key: Optional[str] = None
     ) -> Callable[[], Union["Engine", "AsyncEngine"]]:  # pragma: no cover
-        """Get the engine for the given key.
-
-        Args:
-            key: The key to get the engine for.
-
-        Returns:
-            The engine for the given key.
-        """
-        config = self.get_config(key)
-
-        def _get_engine() -> Union["Engine", "AsyncEngine"]:
-            return config.get_engine()
-
-        return _get_engine
+        pass
 
     def provide_async_engine(self, key: Optional[str] = None) -> Callable[[], "AsyncEngine"]:  # pragma: no cover
-        """Get the async engine for the given key.
-
-        Args:
-            key: The key to get the engine for.
-
-        Returns:
-            The async engine for the given key.
-        """
-        config = self.get_async_config(key)
-
-        def _get_engine() -> "AsyncEngine":
-            return config.get_engine()
-
-        return _get_engine
+        pass
 
     def provide_sync_engine(self, key: Optional[str] = None) -> Callable[[], "Engine"]:  # pragma: no cover
-        """Get the sync engine for the given key.
-
-        Args:
-            key: The key to get the engine for.
-
-        Returns:
-            The sync engine for the given key.
-        """
-        config = self.get_sync_config(key)
-
-        def _get_engine() -> "Engine":
-            return config.get_engine()
-
-        return _get_engine
+        pass

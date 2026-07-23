@@ -44,8 +44,6 @@ async def drop_all(engine: "Union[AsyncEngine, Engine]", version_table_name: str
             console.rule("[bold red]Dropping the db", align="left")
             metadata.drop_all(db)
             console.rule("[bold red]Dropping the version table", align="left")
-            # Create a properly defined Alembic version table with required column structure
-            # Using a temporary metadata instance prevents modifying the shared metadata object
             temp_metadata = MetaData()
             alembic_version_table = Table(
                 version_table_name,
@@ -61,8 +59,6 @@ async def drop_all(engine: "Union[AsyncEngine, Engine]", version_table_name: str
             console.rule("[bold red]Dropping the db", align="left")
             await db.run_sync(metadata.drop_all)
             console.rule("[bold red]Dropping the version table", align="left")
-            # Create a properly defined Alembic version table with required column structure
-            # Using a temporary metadata instance prevents modifying the shared metadata object
             temp_metadata = MetaData()
             alembic_version_table = Table(
                 version_table_name,
@@ -100,22 +96,7 @@ async def dump_tables(
         return isinstance(session, AbstractContextManager)
 
     def _dump_table_sync(session: "AbstractContextManager[Session]") -> None:
-        from advanced_alchemy.repository import SQLAlchemySyncRepository
-
-        with session as _session:
-            for model in models:
-                json_path = dump_dir / f"{model.__tablename__}.json"
-                console.rule(
-                    f"[yellow bold]Dumping table '{json_path.stem}' to '{json_path}'",
-                    style="yellow",
-                    align="left",
-                )
-                repo = new_class(
-                    "repo",
-                    (SQLAlchemySyncRepository,),
-                    exec_body=lambda ns, model=model: ns.setdefault("model_type", model),  # type: ignore[misc]
-                )
-                json_path.write_text(encode_json([model_to_dict(row) for row in repo(session=_session).get_many()]))
+        pass
 
     async def _dump_table_async(session: "AbstractAsyncContextManager[AsyncSession]") -> None:
         from advanced_alchemy.repository import SQLAlchemyAsyncRepository

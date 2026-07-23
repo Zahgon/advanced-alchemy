@@ -1,9 +1,3 @@
-"""Read/Write routing configuration for Advanced Alchemy.
-
-This module provides configuration classes for read/write replica routing,
-enabling automatic routing of read operations to read replicas while directing
-write operations to the primary database.
-"""
 
 from dataclasses import dataclass, field
 from enum import Enum, auto
@@ -17,11 +11,6 @@ __all__ = (
 
 
 class RoutingStrategy(Enum):
-    """Strategy for selecting engines from a group.
-
-    Determines how the routing layer chooses which engine to use
-    when multiple engines are configured for a routing group.
-    """
 
     ROUND_ROBIN = auto()
     """Cycle through engines in order."""
@@ -31,18 +20,15 @@ class RoutingStrategy(Enum):
 
 
 def _default_read_replicas() -> list[Union[str, "EngineConfig"]]:
-    """Return an empty list for read replica configuration."""
-    return []
+    pass
 
 
 def _default_engines() -> dict[str, list[Union[str, "EngineConfig"]]]:
-    """Return default empty engines map."""
-    return {}
+    pass
 
 
 @dataclass
 class EngineConfig:
-    """Configuration for a single database engine."""
 
     connection_string: str
     """Connection string for the engine."""
@@ -54,17 +40,11 @@ class EngineConfig:
     """Optional human-readable name for this engine."""
 
 
-# Alias for backward compatibility
 ReplicaConfig = EngineConfig
 
 
 @dataclass
 class RoutingConfig:
-    """Read/Write routing configuration.
-
-    This configuration enables automatic routing of database operations
-    to different engine groups (e.g., writer, reader, analytics).
-    """
 
     primary_connection_string: Optional[str] = None
     """Legacy: Connection string for the primary (write) database.
@@ -109,7 +89,6 @@ class RoutingConfig:
 
     def __post_init__(self) -> None:
         """Normalize configuration."""
-        # Migrate legacy config to engines map
         if self.primary_connection_string:
             if self.default_group not in self.engines:
                 self.engines[self.default_group] = []
@@ -123,18 +102,4 @@ class RoutingConfig:
             self.engines[self.read_group].extend(self.read_replicas)
 
     def get_engine_configs(self, group: str) -> list[EngineConfig]:
-        """Get engine configs for a specific group.
-
-        Args:
-            group: Name of the engine group.
-
-        Returns:
-            List of :class:`EngineConfig` instances.
-        """
-        if group not in self.engines:
-            return []
-
-        configs = self.engines[group]
-        return [
-            config if isinstance(config, EngineConfig) else EngineConfig(connection_string=config) for config in configs
-        ]
+        pass

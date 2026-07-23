@@ -1,4 +1,3 @@
-"""Common base classes for SQLAlchemy declarative models."""
 
 import contextlib
 import datetime
@@ -142,16 +141,6 @@ def merge_table_arguments(cls: type[DeclarativeBase], table_args: Optional[Table
 
 @runtime_checkable
 class ModelProtocol(Protocol):
-    """The base SQLAlchemy model protocol.
-
-    Defines the minimal contract for a SQLAlchemy-mapped model. Any class with
-    a mapper and table (including SQLModel ``table=True`` models) satisfies this protocol.
-
-    Attributes:
-        __table__ (:class:`sqlalchemy.sql.FromClause`): The table associated with the model.
-        __mapper__ (:class:`sqlalchemy.orm.Mapper`): The mapper for the model.
-        __name__ (str): The name of the model.
-    """
 
     if TYPE_CHECKING:
         __table__: ClassVar[FromClause]
@@ -192,13 +181,6 @@ def model_to_dict(instance: "ModelProtocol", exclude: Optional[set[str]] = None)
 
 
 class BasicAttributes:
-    """Basic attributes for SQLAlchemy tables and queries.
-
-    Provides a method to convert the model to a dictionary representation.
-
-    Methods:
-        to_dict: Converts the model to a dictionary, excluding specified fields. :no-index:
-    """
 
     if TYPE_CHECKING:
         __name__: ClassVar[str]
@@ -220,19 +202,6 @@ class BasicAttributes:
 
 
 class CommonTableAttributes(BasicAttributes):
-    """Common attributes for SQLAlchemy tables.
-
-    Inherits from :class:`BasicAttributes` and provides a mechanism to infer table names from class names
-    while respecting SQLAlchemy's inheritance patterns.
-
-    This mixin supports all three SQLAlchemy inheritance patterns:
-    - **Single Table Inheritance (STI)**: Child classes automatically use parent's table
-    - **Joined Table Inheritance (JTI)**: Child classes have their own tables with foreign keys
-    - **Concrete Table Inheritance (CTI)**: Child classes have independent tables
-
-    Attributes:
-        __tablename__ (str | None): The inferred table name, or None for Single Table Inheritance children.
-    """
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         """Hook called when a subclass is created.
@@ -430,14 +399,6 @@ orm_registry = create_registry()
 
 
 class MetadataRegistry:
-    """A registry for metadata.
-
-    Provides methods to get and set metadata for different bind keys.
-
-    Methods:
-        get: Retrieves the metadata for a given bind key.
-        set: Sets the metadata for a given bind key.
-    """
 
     _instance: Optional["MetadataRegistry"] = None
     _registry: dict[Union[str, None], MetaData] = {None: orm_registry.metadata}
@@ -459,13 +420,7 @@ class MetadataRegistry:
         return self._registry.setdefault(bind_key, MetaData(naming_convention=convention))
 
     def set(self, bind_key: Optional[str], metadata: MetaData) -> None:
-        """Set the metadata for the given bind key.
-
-        Args:
-            bind_key (Optional[str]): The bind key for the metadata.
-            metadata (:class:`sqlalchemy.MetaData`): The metadata to set.
-        """
-        self._registry[bind_key] = metadata
+        pass
 
     def __iter__(self) -> Iterator[Union[str, None]]:
         return iter(self._registry)
@@ -484,15 +439,6 @@ metadata_registry = MetadataRegistry()
 
 
 class AdvancedDeclarativeBase(DeclarativeBase):
-    """A subclass of declarative base that allows for overriding of the registry.
-
-    Inherits from :class:`sqlalchemy.orm.DeclarativeBase`.
-
-    Attributes:
-        registry (:class:`sqlalchemy.orm.registry`): The registry for the declarative base.
-        __metadata_registry__ (:class:`~advanced_alchemy.base.MetadataRegistry`): The metadata registry.
-        __bind_key__ (Optional[:class:`str`]): The bind key for the metadata.
-    """
 
     registry = orm_registry
     __abstract__ = True
@@ -509,193 +455,71 @@ class AdvancedDeclarativeBase(DeclarativeBase):
 
 
 class UUIDBase(UUIDPrimaryKey, CommonTableAttributes, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for all SQLAlchemy declarative models with UUID v4 primary keys.
-
-    .. seealso::
-        :class:`CommonTableAttributes`
-        :class:`advanced_alchemy.mixins.UUIDPrimaryKey`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class UUIDAuditBase(CommonTableAttributes, UUIDPrimaryKey, AuditColumns, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for declarative models with UUID v4 primary keys and audit columns.
-
-    .. seealso::
-        :class:`CommonTableAttributes`
-        :class:`advanced_alchemy.mixins.UUIDPrimaryKey`
-        :class:`advanced_alchemy.mixins.AuditColumns`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class UUIDv6Base(UUIDv6PrimaryKey, CommonTableAttributes, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for all SQLAlchemy declarative models with UUID v6 primary keys.
-
-    .. seealso::
-        :class:`advanced_alchemy.mixins.UUIDv6PrimaryKey`
-        :class:`CommonTableAttributes`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class UUIDv6AuditBase(CommonTableAttributes, UUIDv6PrimaryKey, AuditColumns, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for declarative models with UUID v6 primary keys and audit columns.
-
-    .. seealso::
-        :class:`CommonTableAttributes`
-        :class:`advanced_alchemy.mixins.UUIDv6PrimaryKey`
-        :class:`advanced_alchemy.mixins.AuditColumns`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class UUIDv7Base(UUIDv7PrimaryKey, CommonTableAttributes, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for all SQLAlchemy declarative models with UUID v7 primary keys.
-
-    .. seealso::
-        :class:`advanced_alchemy.mixins.UUIDv7PrimaryKey`
-        :class:`CommonTableAttributes`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class UUIDv7AuditBase(CommonTableAttributes, UUIDv7PrimaryKey, AuditColumns, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for declarative models with UUID v7 primary keys and audit columns.
-
-    .. seealso::
-        :class:`CommonTableAttributes`
-        :class:`advanced_alchemy.mixins.UUIDv7PrimaryKey`
-        :class:`advanced_alchemy.mixins.AuditColumns`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class NanoIDBase(NanoIDPrimaryKey, CommonTableAttributes, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for all SQLAlchemy declarative models with Nano ID primary keys.
-
-    .. seealso::
-        :class:`advanced_alchemy.mixins.NanoIDPrimaryKey`
-        :class:`CommonTableAttributes`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class NanoIDAuditBase(CommonTableAttributes, NanoIDPrimaryKey, AuditColumns, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for declarative models with Nano ID primary keys and audit columns.
-
-    .. seealso::
-        :class:`CommonTableAttributes`
-        :class:`advanced_alchemy.mixins.NanoIDPrimaryKey`
-        :class:`advanced_alchemy.mixins.AuditColumns`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class BigIntBase(BigIntPrimaryKey, CommonTableAttributes, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for all SQLAlchemy declarative models with BigInt primary keys.
-
-    .. seealso::
-        :class:`advanced_alchemy.mixins.BigIntPrimaryKey`
-        :class:`CommonTableAttributes`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class BigIntAuditBase(CommonTableAttributes, BigIntPrimaryKey, AuditColumns, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for declarative models with BigInt primary keys and audit columns.
-
-    .. seealso::
-        :class:`CommonTableAttributes`
-        :class:`advanced_alchemy.mixins.BigIntPrimaryKey`
-        :class:`advanced_alchemy.mixins.AuditColumns`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class IdentityBase(IdentityPrimaryKey, CommonTableAttributes, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for all SQLAlchemy declarative models with database IDENTITY primary keys.
-
-    This model uses the database native IDENTITY feature for generating primary keys
-    instead of using database sequences.
-
-    .. seealso::
-        :class:`advanced_alchemy.mixins.IdentityPrimaryKey`
-        :class:`CommonTableAttributes`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class IdentityAuditBase(CommonTableAttributes, IdentityPrimaryKey, AuditColumns, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for declarative models with database IDENTITY primary keys and audit columns.
-
-    This model uses the database native IDENTITY feature for generating primary keys
-    instead of using database sequences.
-
-    .. seealso::
-        :class:`CommonTableAttributes`
-        :class:`advanced_alchemy.mixins.IdentityPrimaryKey`
-        :class:`advanced_alchemy.mixins.AuditColumns`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class DefaultBase(CommonTableAttributes, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for all SQLAlchemy declarative models.  No primary key is added.
-
-    .. seealso::
-        :class:`CommonTableAttributes`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
 
 
 class SQLQuery(BasicAttributes, AdvancedDeclarativeBase, AsyncAttrs):
-    """Base for all SQLAlchemy custom mapped objects.
-
-    .. seealso::
-        :class:`BasicAttributes`
-        :class:`AdvancedDeclarativeBase`
-        :class:`AsyncAttrs`
-    """
 
     __abstract__ = True
     __allow_unmapped__ = True

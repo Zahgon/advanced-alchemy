@@ -75,35 +75,4 @@ def deprecated(
     pending: bool = False,
     kind: Optional[Literal["function", "method", "classmethod", "property"]] = None,
 ) -> Callable[[Callable[P, T]], Callable[P, T]]:
-    """Create a decorator wrapping a function, method or property with a warning call about a (pending) deprecation.
-
-    Args:
-        version: Advanced Alchemy version where the deprecation will occur
-        removal_in: Advanced Alchemy version where the deprecated function will be removed
-        alternative: Name of a function that should be used instead
-        info: Additional information
-        pending: Use :class:`warnings.PendingDeprecationWarning` instead of :class:`warnings.DeprecationWarning`
-        kind: Type of the deprecated callable. If ``None``, will use ``inspect`` to figure
-            out if it's a function or method
-
-    Returns:
-        A decorator wrapping the function call with a warning
-    """
-
-    def decorator(func: Callable[P, T]) -> Callable[P, T]:
-        @wraps(func)
-        def wrapped(*args: P.args, **kwargs: P.kwargs) -> T:
-            warn_deprecation(
-                version=version,
-                deprecated_name=func.__name__,
-                info=info,
-                alternative=alternative,
-                pending=pending,
-                removal_in=removal_in,
-                kind=kind or ("method" if inspect.ismethod(func) else "function"),
-            )
-            return func(*args, **kwargs)
-
-        return wrapped
-
-    return decorator
+    pass

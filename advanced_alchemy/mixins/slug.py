@@ -9,23 +9,18 @@ if TYPE_CHECKING:
 
 @declarative_mixin
 class SlugKey:
-    """Slug unique Field Model Mixin."""
 
     @declared_attr
     def slug(cls) -> Mapped[str]:
-        """Slug field."""
-        return mapped_column(
-            String(length=100),
-            nullable=False,
-        )
+        pass
 
     @staticmethod
     def _create_unique_slug_index(*_: Any, **kwargs: Any) -> bool:
-        return bool(kwargs["dialect"].name.startswith("spanner"))
+        pass
 
     @staticmethod
     def _create_unique_slug_constraint(*_: Any, **kwargs: Any) -> bool:
-        return not kwargs["dialect"].name.startswith("spanner")
+        pass
 
     @declared_attr.directive
     @classmethod

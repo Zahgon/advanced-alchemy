@@ -22,10 +22,6 @@ def serializer(value: Any) -> str:
 
 @dataclass
 class EngineConfig(_EngineConfig):
-    """Configuration for SQLAlchemy's :class:`Engine <sqlalchemy.engine.Engine>`.
-
-    For details see: https://docs.sqlalchemy.org/en/20/core/engines.html
-    """
 
     json_deserializer: Callable[[str], Any] = decode_json
     """For dialects that support the :class:`JSON <sqlalchemy.types.JSON>` datatype, this is a Python callable that will

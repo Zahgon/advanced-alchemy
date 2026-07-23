@@ -1,4 +1,3 @@
-# ruff: noqa: C901
 import logging
 from collections.abc import Collection, Generator
 from collections.abc import Set as AbstractSet
@@ -59,7 +58,6 @@ SQLA_NS = {**vars(orm), **vars(sql)}
 
 @dataclass(frozen=True)
 class SQLAlchemyDTOConfig(DTOConfig):
-    """Additional controls for the generated SQLAlchemy DTO."""
 
     exclude: AbstractSet[Union[str, InstrumentedAttribute[Any]]] = field(default_factory=set)  # type: ignore[assignment] # pyright: ignore[reportIncompatibleVariableOverride]
     """Explicitly exclude fields from the generated DTO.
@@ -111,7 +109,6 @@ class SQLAlchemyDTOConfig(DTOConfig):
 
 
 class SQLAlchemyDTO(AbstractDTO[T], Generic[T]):
-    """Support for domain modelling with SQLAlchemy."""
 
     config: ClassVar[SQLAlchemyDTOConfig]
 
@@ -137,8 +134,7 @@ class SQLAlchemyDTO(AbstractDTO[T], Generic[T]):
         model_type_hints: dict[str, FieldDefinition],
         model_name: str,
     ) -> list[DTOFieldDefinition]:
-        msg = f"Unsupported extension type: {extension_type}"
-        raise NotImplementedError(msg)
+        pass
 
     @handle_orm_descriptor.register(NotExtension)
     @classmethod
@@ -150,62 +146,7 @@ class SQLAlchemyDTO(AbstractDTO[T], Generic[T]):
         model_type_hints: dict[str, FieldDefinition],
         model_name: str,
     ) -> list[DTOFieldDefinition]:
-        if not isinstance(orm_descriptor, QueryableAttribute):  # pragma: no cover
-            msg = f"Unexpected descriptor type for '{extension_type}': '{orm_descriptor}'"
-            raise NotImplementedError(msg)
-
-        elem: ElementType
-        if isinstance(
-            orm_descriptor.property,  # pyright: ignore[reportUnknownMemberType]
-            ColumnProperty,  # pragma: no cover
-        ):
-            if not isinstance(
-                orm_descriptor.property.expression,  # pyright: ignore[reportUnknownMemberType]
-                (Column, ColumnClause, Label),
-            ):
-                msg = f"Expected 'Column', got: '{orm_descriptor.property.expression}, {type(orm_descriptor.property.expression)}'"  # pyright: ignore[reportUnknownMemberType]
-                raise NotImplementedError(msg)
-            elem = orm_descriptor.property.expression  # pyright: ignore[reportUnknownMemberType,reportUnknownVariableType]
-        elif isinstance(orm_descriptor.property, (RelationshipProperty, CompositeProperty)):  # pyright: ignore[reportUnknownMemberType,reportUnknownVariableType]
-            elem = orm_descriptor.property  # pyright: ignore[reportUnknownMemberType,reportUnknownVariableType]
-        else:  # pragma: no cover
-            msg = f"Unhandled property type: '{orm_descriptor.property}'"  # pyright: ignore[reportUnknownMemberType]
-            raise NotImplementedError(msg)
-
-        default, default_factory = _detect_defaults(elem)  # pyright: ignore
-
-        try:
-            if (field_definition := model_type_hints[key]).origin in {
-                Mapped,
-                WriteOnlyMapped,
-                DynamicMapped,
-                Relationship,
-            }:
-                (field_definition,) = field_definition.inner_types
-            else:  # pragma: no cover
-                msg = f"Expected 'Mapped' origin, got: '{field_definition.origin}'"
-                raise NotImplementedError(msg)
-        except KeyError:
-            field_definition = parse_type_from_element(elem, orm_descriptor)  # pyright: ignore
-
-        dto_field = elem.info.get(DTO_FIELD_META_KEY) if hasattr(elem, "info") else None  # pyright: ignore
-        if dto_field is None and isinstance(orm_descriptor, InstrumentedAttribute) and hasattr(orm_descriptor, "info"):  # pyright: ignore
-            dto_field = orm_descriptor.info.get(DTO_FIELD_META_KEY)  # pyright: ignore
-        if dto_field is None:
-            dto_field = DTOField()
-
-        return [
-            DTOFieldDefinition.from_field_definition(
-                field_definition=replace(
-                    field_definition,
-                    name=key,
-                    default=default,
-                ),
-                default_factory=default_factory,
-                dto_field=dto_field,
-                model_name=model_name,
-            ),
-        ]
+        pass
 
     @handle_orm_descriptor.register(AssociationProxyExtensionType)
     @classmethod
@@ -217,30 +158,7 @@ class SQLAlchemyDTO(AbstractDTO[T], Generic[T]):
         model_type_hints: dict[str, FieldDefinition],
         model_name: str,
     ) -> list[DTOFieldDefinition]:
-        if not isinstance(orm_descriptor, AssociationProxy):  # pragma: no cover
-            msg = f"Unexpected descriptor type '{orm_descriptor}' for '{extension_type}'"
-            raise NotImplementedError(msg)
-
-        if (field_definition := model_type_hints[key]).origin is AssociationProxy:
-            (field_definition,) = field_definition.inner_types
-        else:  # pragma: no cover
-            msg = f"Expected 'AssociationProxy' origin, got: '{field_definition.origin}'"
-            raise NotImplementedError(msg)
-
-        return [
-            DTOFieldDefinition.from_field_definition(
-                field_definition=replace(
-                    field_definition,
-                    name=key,
-                    default=Empty,
-                ),
-                default_factory=None,
-                dto_field=orm_descriptor.info.get(
-                    DTO_FIELD_META_KEY, DTOField(mark=Mark.READ_ONLY)
-                ),  # Mark as read-only
-                model_name=model_name,
-            ),
-        ]
+        pass
 
     @handle_orm_descriptor.register(HybridExtensionType)
     @classmethod
@@ -252,245 +170,25 @@ class SQLAlchemyDTO(AbstractDTO[T], Generic[T]):
         model_type_hints: dict[str, FieldDefinition],
         model_name: str,
     ) -> list[DTOFieldDefinition]:
-        if not isinstance(orm_descriptor, hybrid_property):
-            msg = f"Unexpected descriptor type '{orm_descriptor}' for '{extension_type}'"
-            raise NotImplementedError(msg)
-
-        getter_sig = ParsedSignature.from_fn(orm_descriptor.fget, {})  # pyright: ignore[reportUnknownArgumentType,reportUnknownMemberType,reportAttributeAccessIssue]
-
-        field_defs = [
-            DTOFieldDefinition.from_field_definition(
-                field_definition=replace(
-                    getter_sig.return_type,
-                    name=orm_descriptor.__name__,
-                    default=Empty,
-                ),
-                default_factory=None,
-                dto_field=orm_descriptor.info.get(
-                    DTO_FIELD_META_KEY, DTOField(mark=Mark.READ_ONLY)
-                ),  # Mark as read-only
-                model_name=model_name,
-            ),
-        ]
-
-        if orm_descriptor.fset is not None:  # pyright: ignore[reportUnknownMemberType]
-            setter_sig = ParsedSignature.from_fn(orm_descriptor.fset, {})  # pyright: ignore[reportUnknownArgumentType,reportUnknownMemberType]
-            field_defs.append(
-                DTOFieldDefinition.from_field_definition(
-                    field_definition=replace(
-                        next(iter(setter_sig.parameters.values())),
-                        name=orm_descriptor.__name__,
-                        default=Empty,
-                    ),
-                    default_factory=None,
-                    dto_field=orm_descriptor.info.get(
-                        DTO_FIELD_META_KEY, DTOField(mark=Mark.WRITE_ONLY)
-                    ),  # Mark as read-only
-                    model_name=model_name,
-                ),
-            )
-
-        return field_defs
+        pass
 
     @classmethod
     def _get_property_fields(
         cls, model_type: "type[DeclarativeBase]", processed_fields: set[str]
     ) -> "dict[str, FieldDefinition]":
-        """Get fields defined as @property or @cached_property on the model.
-
-        Properties are marked read-only; setter support is not implemented.
-
-        Args:
-            model_type: The SQLAlchemy model type to extract properties from.
-            processed_fields: Fields to exclude
-
-        Returns:
-            A dictionary mapping property names to their field definitions.
-        """
-        namespace = cls.get_model_namespace(model_type)
-        sqla_internal_properties = {"awaitable_attrs", "registry", "metadata"}
-        exclude = {*processed_fields, *sqla_internal_properties}
-
-        properties: dict[str, FieldDefinition] = {}
-
-        # hint[janek]: don't use inspect.getmembers, as it will evaluate descriptors
-        # (including ORM descriptors, such as hybrid_property), which might have side
-        # effects. from 3.11 onwards, inspect.getmembers_static is available, which does
-        # not evaluate descriptors, however, for our use case, doing this manually still
-        # offers the advantage of being able to skip previously processed fields.
-        for name in dir(model_type):
-            if name in exclude:
-                continue
-
-            try:
-                member = getattr(model_type, name)
-            except AttributeError:
-                continue
-
-            if isinstance(member, cached_property):
-                func = member.func
-            elif isinstance(member, property):
-                if member.fget is None:
-                    continue
-                func = member.fget
-            else:
-                continue
-
-            try:
-                sig = ParsedSignature.from_fn(func, namespace)
-                properties[name] = replace(sig.return_type, name=name)
-            except (AttributeError, TypeError, ValueError) as e:
-                logger.debug(
-                    "could not parse type hint for property %s.%s: %s, using Any type",
-                    model_type.__name__,
-                    name,
-                    e,
-                )
-                properties[name] = FieldDefinition.from_annotation(Any, name=name)
-
-        return properties
+        pass
 
     @classmethod
     def generate_field_definitions(cls, model_type: type[DeclarativeBase]) -> Generator[DTOFieldDefinition, None, None]:
-        """Generate DTO field definitions from a SQLAlchemy model.
-
-        Args:
-            model_type (typing.Type[sqlalchemy.orm.DeclarativeBase]): The SQLAlchemy model type to generate field definitions from.
-
-        Yields:
-            collections.abc.Generator[litestar.dto.data_structures.DTOFieldDefinition, None, None]: A generator yielding DTO field definitions.
-
-        Raises:
-            RuntimeError: If the mapper cannot be found for the model type.
-        """
-        if (mapper := inspect(model_type)) is None:  # pragma: no cover # pyright: ignore[reportUnnecessaryComparison]
-            msg = "Unexpected `None` value for mapper."  # type: ignore[unreachable]
-            raise RuntimeError(msg)
-
-        # includes SQLAlchemy names and other mapped class names in the forward reference resolution namespace
-        namespace = {**SQLA_NS, **{m.class_.__name__: m.class_ for m in mapper.registry.mappers if m is not mapper}}
-        model_type_hints = cls.get_model_type_hints(model_type, namespace=namespace)
-        model_name = model_type.__name__
-        include_implicit_fields = cls.config.include_implicit_fields
-
-        # the same hybrid property descriptor can be included in `all_orm_descriptors` multiple times, once
-        # for each method name it is bound to. We only need to see it once, so track views of it here.
-        seen_hybrid_descriptors: set[hybrid_property] = set()  # pyright: ignore[reportUnknownVariableType,reportMissingTypeArgument]
-        skipped_descriptors: set[str] = set()
-        processed_fields: set[str] = set()
-        for composite_property in mapper.composites:  # pragma: no cover
-            for attr in composite_property.attrs:
-                if isinstance(attr, (MappedColumn, Column)):
-                    skipped_descriptors.add(attr.name)
-                elif isinstance(attr, str):
-                    skipped_descriptors.add(attr)
-
-        processed_fields.update(skipped_descriptors)
-
-        yielded_sqla_keys: set[str] = set()  # Keep track of keys yielded by SQLAlchemy logic
-
-        for key, orm_descriptor in mapper.all_orm_descriptors.items():
-            processed_fields.add(key)
-            if is_hybrid_property := isinstance(orm_descriptor, hybrid_property):
-                if orm_descriptor in seen_hybrid_descriptors:
-                    continue
-
-                seen_hybrid_descriptors.add(orm_descriptor)  # pyright: ignore[reportUnknownMemberType]
-
-            if key in skipped_descriptors:
-                continue
-
-            should_skip_descriptor = False
-            dto_field: Optional[DTOField] = None
-            if hasattr(orm_descriptor, "property"):  # pyright: ignore[reportUnknownArgumentType]
-                # Access info safely, checking if property exists first
-                prop = getattr(orm_descriptor, "property", None)  # pyright: ignore[reportUnknownArgumentType]
-                if prop and hasattr(prop, "info"):
-                    dto_field = prop.info.get(DTO_FIELD_META_KEY)
-                elif hasattr(orm_descriptor, "info"):  # pyright: ignore[reportUnknownArgumentType]
-                    dto_field = orm_descriptor.info.get(DTO_FIELD_META_KEY)  # pyright: ignore[reportUnknownArgumentType,reportUnknownMemberType,reportAttributeAccessIssue,reportUnknownVariableType]
-
-            # Case 1
-            is_field_marked_not_private = dto_field and dto_field.mark is not Mark.PRIVATE  # pyright: ignore[reportUnknownVariableType,reportUnknownMemberType]
-
-            # Case 2
-            should_exclude_anything_implicit = not include_implicit_fields and key not in model_type_hints
-
-            # Case 3
-            should_exclude_non_hybrid_only = (
-                not is_hybrid_property and include_implicit_fields == "hybrid-only" and key not in model_type_hints
-            )
-
-            # Descriptor is marked with either Mark.READ_ONLY or Mark.WRITE_ONLY (see Case 1):
-            # - always include it regardless of anything else.
-            # Descriptor is not marked:
-            # - It's implicit BUT config excludes anything implicit (see Case 2): exclude
-            # - It's implicit AND not hybrid BUT config includes hybrid-only implicit descriptors (Case 3): exclude
-            should_skip_descriptor = not is_field_marked_not_private and (
-                should_exclude_anything_implicit or should_exclude_non_hybrid_only
-            )
-
-            if should_skip_descriptor:
-                continue
-
-            # Yield definitions from SQLAlchemy descriptor handling
-            definitions = cls.handle_orm_descriptor(
-                orm_descriptor.extension_type,
-                key,
-                orm_descriptor,
-                model_type_hints,
-                model_name,
-            )
-            for definition in definitions:
-                yielded_sqla_keys.add(definition.name)  # Track yielded key
-                yield definition
-
-        property_fields = cls._get_property_fields(model_type, processed_fields)
-        for key, property_field_definition in property_fields.items():
-            if key.startswith("_") or key in yielded_sqla_keys:
-                continue
-
-            yield DTOFieldDefinition.from_field_definition(
-                field_definition=replace(
-                    property_field_definition,
-                    name=key,
-                    default=Empty,
-                ),
-                model_name=model_name,
-                default_factory=None,
-                dto_field=DTOField(mark=Mark.READ_ONLY),
-            )
+        pass
 
     @classmethod
     def detect_nested_field(cls, field_definition: FieldDefinition) -> bool:
-        return field_definition.is_subclass_of(DeclarativeBase)
+        pass
 
 
 def _detect_defaults(elem: ElementType) -> tuple[Any, Any]:
-    default: Any = Empty
-    default_factory: Any = None  # pyright:ignore
-    if sqla_default := getattr(elem, "default", None):
-        if sqla_default.is_scalar:
-            default = sqla_default.arg
-        elif sqla_default.is_callable:
-
-            def default_factory(d: Any = sqla_default) -> Any:
-                return d.arg({})
-
-        elif sqla_default.is_sequence or sqla_default.is_sentinel:
-            # SQLAlchemy sequences represent server side defaults
-            # so we cannot infer a reasonable default value for
-            # them on the client side
-            pass
-        else:
-            msg = "Unexpected default type"
-            raise ValueError(msg)
-    elif (isinstance(elem, RelationshipProperty) and detect_nullable_relationship(elem)) or getattr(
-        elem, "nullable", False
-    ):
-        default = None
-
-    return default, default_factory
+    pass
 
 
 def parse_type_from_element(elem: ElementType, orm_descriptor: InspectionAttr) -> FieldDefinition:  # noqa: PLR0911

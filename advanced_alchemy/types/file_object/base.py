@@ -1,4 +1,3 @@
-"""Generic unified storage protocol compatible with multiple backend implementations."""
 
 import os
 from abc import ABC, abstractmethod
@@ -11,7 +10,6 @@ from typing_extensions import TypeAlias
 if TYPE_CHECKING:
     from advanced_alchemy.types.file_object.file import FileObject
 
-# Type variables
 T = TypeVar("T")
 StorageBackendT = TypeVar("StorageBackendT", bound="StorageBackend")
 PathLike: TypeAlias = Union[str, Path, os.PathLike[Any]]
@@ -22,7 +20,6 @@ AsyncDataLike: TypeAlias = Union[
 
 
 class StorageBackend(ABC):
-    """Unified protocol for storage backend implementations supporting both sync and async operations."""
 
     driver: str
     """The name of the storage backend."""

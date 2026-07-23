@@ -1,4 +1,3 @@
-"""Serialization utilities for caching SQLAlchemy models."""
 
 from typing import Any, TypeVar
 
@@ -57,12 +56,10 @@ def default_serializer(model: Any) -> bytes:
     }
 
     for column in mapper.columns:
-        # Skip internal SQLAlchemy sentinel columns (e.g., sa_orm_sentinel)
         if getattr(column, "_insert_sentinel", False):
             continue
         value = getattr(model, column.key)
 
-        # Encode special types into JSON-friendly marker structures.
         if (encoded := encode_complex_type(value)) is not None:
             data[column.key] = encoded
         else:
@@ -104,7 +101,6 @@ def default_deserializer(data: bytes, model_class: type[T]) -> T:
     parsed_raw = decode_json(data)
     parsed = decode_complex_type(parsed_raw)
 
-    # Validate model class matches
     serialized_model = parsed.pop(_MODEL_KEY, None)
     parsed.pop(_TABLE_KEY, None)  # Remove table key, not needed for instantiation
 
@@ -112,8 +108,6 @@ def default_deserializer(data: bytes, model_class: type[T]) -> T:
         msg = f"Cannot deserialize {serialized_model} data as {model_class.__name__}"
         raise ValueError(msg)
 
-    # Create detached instance using constructor
-    # This properly initializes SQLAlchemy's ORM state
     instance: T = model_class(**parsed)
 
     return instance

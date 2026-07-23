@@ -92,7 +92,6 @@ CHECK_CONSTRAINT_REGEXES = {
 
 
 class AdvancedAlchemyError(Exception):
-    """Base exception class from which all Advanced Alchemy exceptions inherit."""
 
     detail: str
 
@@ -122,14 +121,6 @@ class AdvancedAlchemyError(Exception):
 
 
 class MissingDependencyError(AdvancedAlchemyError, ImportError):
-    """Missing optional dependency.
-
-    This exception is raised when a module depends on a dependency that has not been installed.
-
-    Args:
-        package: Name of the missing package.
-        install_package: Optional alternative package name to install.
-    """
 
     def __init__(self, package: str, install_package: Optional[str] = None) -> None:
         super().__init__(
@@ -140,94 +131,39 @@ class MissingDependencyError(AdvancedAlchemyError, ImportError):
 
 
 class ImproperConfigurationError(AdvancedAlchemyError):
-    """Improper Configuration error.
-
-    This exception is raised when there is an issue with the configuration of a module.
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class SerializationError(AdvancedAlchemyError):
-    """Encoding or decoding error.
-
-    This exception is raised when serialization or deserialization of an object fails.
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class RepositoryError(AdvancedAlchemyError):
-    """Base repository exception type.
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class IntegrityError(RepositoryError):
-    """Data integrity error.
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class DuplicateKeyError(IntegrityError):
-    """Duplicate key error.
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class ForeignKeyError(IntegrityError):
-    """Foreign key error.
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class NotFoundError(RepositoryError):
-    """Not found error.
-
-    This exception is raised when a requested resource is not found.
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class MultipleResultsFoundError(RepositoryError):
-    """Multiple results found error.
-
-    This exception is raised when a single result was expected but multiple were found.
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class InvalidRequestError(RepositoryError):
-    """Invalid request error.
-
-    This exception is raised when SQLAlchemy is unable to complete the request due to a runtime error
-
-    Args:
-        *args: Variable length argument list passed to parent class.
-        detail: Detailed error message.
-    """
+    pass
 
 
 class ErrorMessages(TypedDict, total=False):

@@ -17,18 +17,13 @@ _ORACLE_NATIVE_JSON_MIN_VERSION = 21
 
 
 class ORA_JSONB(TypeDecorator[dict[str, Any]], SchemaType):  # noqa: N801
-    """Oracle Binary JSON type.
-
-    JsonB = _JSON().with_variant(PG_JSONB, "postgresql").with_variant(ORA_JSONB, "oracle")
-
-    """
 
     impl = ORA_BLOB
     cache_ok = True
 
     @property
     def python_type(self) -> type[dict[str, Any]]:
-        return dict
+        pass
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         """Initialize JSON type"""
@@ -36,61 +31,26 @@ class ORA_JSONB(TypeDecorator[dict[str, Any]], SchemaType):  # noqa: N801
         self.oracle_strict = kwargs.pop("oracle_strict", True)
 
     def coerce_compared_value(self, op: Any, value: Any) -> Any:
-        return self.impl.coerce_compared_value(op=op, value=value)  # type: ignore[no-untyped-call, call-arg]
+        pass
 
     def load_dialect_impl(self, dialect: Dialect) -> TypeEngine[Any]:
-        from sqlalchemy.dialects import oracle as _ora_dialect
-
-        ora_json = getattr(_ora_dialect, "JSON", None)
-        if ora_json is None:
-            return dialect.type_descriptor(ORA_BLOB())
-        sv = dialect.server_version_info
-        if sv and sv[0] >= _ORACLE_NATIVE_JSON_MIN_VERSION:
-            return dialect.type_descriptor(ora_json())
-        return dialect.type_descriptor(ORA_BLOB())
+        pass
 
     def process_bind_param(self, value: Any, dialect: Dialect) -> Optional[Any]:
-        return value if value is None else encode_json(value)
+        pass
 
     def process_result_value(self, value: Union[bytes, None], dialect: Dialect) -> Optional[Any]:
-        if dialect.oracledb_ver < (2,):  # type: ignore[attr-defined]
-            return value if value is None else decode_json(value)
-        return value
+        pass
 
     def _should_create_constraint(self, compiler: Any, **kw: Any) -> bool:
-        if compiler.dialect.name != "oracle":
-            return False
-        from sqlalchemy.dialects import oracle as _ora_dialect
-
-        if not hasattr(_ora_dialect, "JSON"):
-            return True
-        sv = compiler.dialect.server_version_info
-        return not (sv and sv[0] >= _ORACLE_NATIVE_JSON_MIN_VERSION)
+        pass
 
     def _variant_mapping_for_set_table(self, column: Any) -> Optional[dict[str, Any]]:
-        if column.type._variant_mapping:  # noqa: SLF001
-            variant_mapping = dict(column.type._variant_mapping)  # noqa: SLF001
-            variant_mapping["_default"] = column.type
-        else:
-            variant_mapping = None
-        return variant_mapping
+        pass
 
     @util.preload_module("sqlalchemy.sql.schema")
     def _set_table(self, column: Any, table: Any) -> None:
-        schema = util.preloaded.sql_schema
-        variant_mapping = self._variant_mapping_for_set_table(column)
-        constraint_options = "(strict)" if self.oracle_strict else ""
-        sqltext = text(f"{column.name} is json {constraint_options}")
-        e = schema.CheckConstraint(
-            sqltext,
-            name=f"{column.name}_is_json",
-            _create_rule=util.portable_instancemethod(  # type: ignore[no-untyped-call]
-                self._should_create_constraint,
-                {"variant_mapping": variant_mapping},
-            ),
-            _type_bound=True,
-        )
-        table.append_constraint(e)
+        pass
 
 
 JsonB = (

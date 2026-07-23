@@ -1,10 +1,3 @@
-# ruff: noqa: B008
-"""Application dependency providers generators.
-
-This module contains functions to create dependency providers for services and filters.
-
-You should not have modify this module very often and should only be invoked under normal usage.
-"""
 
 import datetime
 import inspect
@@ -180,18 +173,7 @@ def create_service_provider(
         return_type_annotation = AsyncGenerator[service_class, None]  # type: ignore[valid-type]
 
         async def provide_service_async(*args: Any, **kwargs: Any) -> "AsyncGenerator[AsyncServiceT_co, None]":
-            db_session = cast("Optional[AsyncSession]", args[0] if args else kwargs.get(session_dependency_key))
-            async with service_class.new(  # type: ignore[union-attr]
-                session=db_session,  # type: ignore[arg-type]
-                statement=statement,
-                config=cast("Optional[SQLAlchemyAsyncConfig]", config),  # type: ignore[arg-type]
-                error_messages=error_messages,
-                load=load,
-                execution_options=execution_options,
-                uniquify=uniquify,
-                count_with_window_function=count_with_window_function,
-            ) as service:
-                yield service
+            pass
 
         session_param = inspect.Parameter(
             name=session_dependency_key,
@@ -214,18 +196,7 @@ def create_service_provider(
     return_type_annotation = Generator[service_class, None, None]  # type: ignore[misc,assignment,valid-type]
 
     def provide_service_sync(*args: Any, **kwargs: Any) -> "Generator[SyncServiceT_co, None, None]":
-        db_session = cast("Optional[Session]", args[0] if args else kwargs.get(session_dependency_key))
-        with service_class.new(
-            session=db_session,
-            statement=statement,
-            config=cast("Optional[SQLAlchemySyncConfig]", config),
-            error_messages=error_messages,
-            load=load,
-            execution_options=execution_options,
-            uniquify=uniquify,
-            count_with_window_function=count_with_window_function,
-        ) as service:
-            yield service
+        pass
 
     session_param = inspect.Parameter(
         name=session_dependency_key,
@@ -350,7 +321,7 @@ def _create_order_by_filter_provider(
             ),
         ] = sort_order_default,
     ) -> OrderBy:
-        return OrderBy(field_name=field_name, sort_order=sort_order or sort_order_default)  # type: ignore[arg-type]
+        pass
 
     return provide_order_by
 
@@ -374,7 +345,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
         def provide_id_filter(  # pyright: ignore[reportUnknownParameterType]
             ids: FromQuery[Optional[list[str]]] = None,
         ) -> CollectionFilter:  # pyright: ignore[reportMissingTypeArgument]
-            return CollectionFilter(field_name=config.get("id_field", "id"), values=ids)
+            pass
 
         filters[dep_defaults.ID_FILTER_DEPENDENCY_KEY] = Provide(provide_id_filter, sync_to_thread=False)  # pyright: ignore[reportUnknownArgumentType]
 
@@ -384,7 +355,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
             before: Annotated[DTorNone, QueryParameter(name="createdBefore")] = None,
             after: Annotated[DTorNone, QueryParameter(name="createdAfter")] = None,
         ) -> BeforeAfter:
-            return BeforeAfter("created_at", before, after)
+            pass
 
         filters[dep_defaults.CREATED_FILTER_DEPENDENCY_KEY] = Provide(provide_created_filter, sync_to_thread=False)
 
@@ -394,7 +365,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
             before: Annotated[DTorNone, QueryParameter(name="updatedBefore")] = None,
             after: Annotated[DTorNone, QueryParameter(name="updatedAfter")] = None,
         ) -> BeforeAfter:
-            return BeforeAfter("updated_at", before, after)
+            pass
 
         filters[dep_defaults.UPDATED_FILTER_DEPENDENCY_KEY] = Provide(provide_updated_filter, sync_to_thread=False)
 
@@ -410,7 +381,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
                 ),
             ] = config.get("pagination_size", dep_defaults.DEFAULT_PAGINATION_SIZE),
         ) -> LimitOffset:
-            return LimitOffset(page_size, page_size * (current_page - 1))
+            pass
 
         filters[dep_defaults.LIMIT_OFFSET_FILTER_DEPENDENCY_KEY] = Provide(
             provide_limit_offset_pagination, sync_to_thread=False
@@ -434,14 +405,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
                 ),
             ] = config.get("search_ignore_case", False),
         ) -> SearchFilter:
-            # Handle both string and set input types for search fields
-            field_names = set(search_fields.split(",")) if isinstance(search_fields, str) else set(search_fields)
-
-            return SearchFilter(
-                field_name=field_names,
-                value=search_string,  # type: ignore[arg-type]
-                ignore_case=ignore_case or False,
-            )
+            pass
 
         filters[dep_defaults.SEARCH_FILTER_DEPENDENCY_KEY] = Provide(provide_search_filter, sync_to_thread=False)
 
@@ -451,16 +415,12 @@ def _create_statement_filters(  # noqa: C901, PLR0915
             sync_to_thread=False,
         )
 
-    # Add not_in filter providers
     if not_in_fields := config.get("not_in_fields"):
-        # Get all field names, handling both strings and FieldNameType objects
         not_in_fields = {not_in_fields} if isinstance(not_in_fields, (str, FieldNameType)) else not_in_fields
 
         for field_def in not_in_fields:
             field_def = FieldNameType(name=field_def, type_hint=str) if isinstance(field_def, str) else field_def
 
-            # Capture field_def by value to avoid Python closure late binding gotcha
-            # Without default parameter, all closures would reference the loop variable's final value
             def create_not_in_filter_provider(  # pyright: ignore
                 field_name: FieldNameType = field_def,  # type: ignore[assignment]
             ) -> Callable[..., Optional[NotInCollectionFilter[Any]]]:
@@ -469,12 +429,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
                 def provide_not_in_filter(  # pyright: ignore
                     **kwargs: Any,
                 ) -> Optional[NotInCollectionFilter[field_name.type_hint]]:  # type: ignore
-                    values = kwargs.get(param_name)
-                    return (
-                        NotInCollectionFilter[field_name.type_hint](field_name=field_name.name, values=values)  # type: ignore
-                        if values
-                        else None
-                    )
+                    pass
 
                 annotation = Annotated[
                     Optional[list[field_name.type_hint]],  # type: ignore
@@ -501,16 +456,12 @@ def _create_statement_filters(  # noqa: C901, PLR0915
             provider = create_not_in_filter_provider(field_def)  # pyright: ignore
             filters[f"{field_def.name}_not_in_filter"] = Provide(provider, sync_to_thread=False)  # pyright: ignore
 
-    # Add in filter providers
     if in_fields := config.get("in_fields"):
-        # Get all field names, handling both strings and FieldNameType objects
         in_fields = {in_fields} if isinstance(in_fields, (str, FieldNameType)) else in_fields
 
         for field_def in in_fields:
             field_def = FieldNameType(name=field_def, type_hint=str) if isinstance(field_def, str) else field_def
 
-            # Capture field_def by value to avoid Python closure late binding gotcha
-            # Without default parameter, all closures would reference the loop variable's final value
             def create_in_filter_provider(  # pyright: ignore
                 field_name: FieldNameType = field_def,  # type: ignore[assignment]
             ) -> Callable[..., Optional[CollectionFilter[Any]]]:
@@ -519,12 +470,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
                 def provide_in_filter(  # pyright: ignore
                     **kwargs: Any,
                 ) -> Optional[CollectionFilter[field_name.type_hint]]:  # type: ignore # pyright: ignore
-                    values = kwargs.get(param_name)
-                    return (
-                        CollectionFilter[field_name.type_hint](field_name=field_name.name, values=values)  # type: ignore  # pyright: ignore
-                        if values
-                        else None
-                    )
+                    pass
 
                 provide_in_filter.__name__ = f"provide_in_filter_{field_name.name}"
                 annotation = Annotated[
@@ -562,8 +508,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
                 param_name = f"{field_name.name}_boolean"
 
                 def provide_boolean_filter(**kwargs: Any) -> Optional[BooleanFilter]:
-                    value = kwargs.get(param_name)
-                    return BooleanFilter(field_name=field_name.name, value=value) if value is not None else None
+                    pass
 
                 annotation = Annotated[
                     BooleanOrNone,
@@ -599,12 +544,7 @@ def _create_statement_filters(  # noqa: C901, PLR0915
                 param_name = f"{field_name.name}_choices"
 
                 def provide_choices_filter(**kwargs: Any) -> Optional[ChoicesFilter[Any]]:
-                    values = kwargs.get(param_name)
-                    return (
-                        ChoicesFilter[field_name.type_hint](field_name=field_name.name, values=values)  # type: ignore
-                        if values
-                        else None
-                    )
+                    pass
 
                 annotation = Annotated[
                     Optional[list[field_name.type_hint]],  # type: ignore
@@ -652,7 +592,6 @@ def _create_filter_aggregate_function(config: FilterConfig) -> Callable[..., lis
     parameters: dict[str, inspect.Parameter] = {}
     annotations: dict[str, Any] = {}
 
-    # Build parameters based on config
     if cls := config.get("id_filter"):
         parameters["id_filter"] = inspect.Parameter(
             name="id_filter",
@@ -701,7 +640,6 @@ def _create_filter_aggregate_function(config: FilterConfig) -> Callable[..., lis
         )
         annotations["order_by_filter"] = OrderBy
 
-    # Add parameters for not_in filters
     if not_in_fields := config.get("not_in_fields"):
         for field_def in normalize_field_name_types(not_in_fields):
             annotation = NamedDependency[SkipValidation[NotInCollectionFilter[field_def.type_hint]]]  # type: ignore[name-defined]
@@ -712,7 +650,6 @@ def _create_filter_aggregate_function(config: FilterConfig) -> Callable[..., lis
             )
             annotations[f"{field_def.name}_not_in_filter"] = annotation
 
-    # Add parameters for in filters
     if in_fields := config.get("in_fields"):
         for field_def in normalize_field_name_types(in_fields):
             annotation = CollectionFilter[field_def.type_hint]  # type: ignore
@@ -774,14 +711,12 @@ def _create_filter_aggregate_function(config: FilterConfig) -> Callable[..., lis
         ):
             filters.append(order_by)
 
-        # Add not_in filters
         if not_in_fields := config.get("not_in_fields"):
             for field_def in normalize_field_name_types(not_in_fields):
                 filter_ = kwargs.get(f"{field_def.name}_not_in_filter")
                 if filter_ is not None:
                     filters.append(filter_)
 
-        # Add in filters
         if in_fields := config.get("in_fields"):
             for field_def in normalize_field_name_types(in_fields):
                 filter_ = kwargs.get(f"{field_def.name}_in_filter")
@@ -799,7 +734,6 @@ def _create_filter_aggregate_function(config: FilterConfig) -> Callable[..., lis
                     filters.append(filter_)
         return filters
 
-    # Set both signature and annotations
     provide_filters.__signature__ = inspect.Signature(  # type: ignore
         parameters=list(parameters.values()),
         return_annotation=list[FilterTypes],

@@ -1,21 +1,8 @@
-# pyright: reportUnsupportedDunderAll=false
-"""Deprecated shim for ``advanced_alchemy.service.typing``.
-
-This module re-exports the public surface that lived here in v1.x from
-its new locations under :mod:`advanced_alchemy.typing` (foundational
-optional-dependency stubs and feature-detection flags) and
-:mod:`advanced_alchemy.utils.serialization` (schema/dict/attrs type guards
-and ``schema_dump``).  Importing any name from this module emits a
-:class:`DeprecationWarning`.
-
-This module will be removed in a future major release.
-"""
 
 from typing import Any
 
 from advanced_alchemy.utils.deprecation import warn_deprecation
 
-# Names that moved to advanced_alchemy.typing
 _TYPING_NAMES = (
     "ATTRS_INSTALLED",
     "CATTRS_INSTALLED",
@@ -41,7 +28,6 @@ _TYPING_NAMES = (
     "convert",
 )
 
-# Names that moved to advanced_alchemy.utils.serialization
 _SERIALIZERS_NAMES = (
     "AttrsInstance",
     "BulkModelDictT",
@@ -88,19 +74,13 @@ _SERIALIZERS_NAMES = (
     "has",
 )
 
-# Source module for each renamed symbol. ``utils.serialization`` wins for any
-# name present in both lists.
 _RENAMES: "dict[str, str]" = {
     **dict.fromkeys(_TYPING_NAMES, "advanced_alchemy.typing"),
     **dict.fromkeys(_SERIALIZERS_NAMES, "advanced_alchemy.utils.serialization"),
 }
 
-# Constants that never moved — kept here for backwards compatibility.
 PYDANTIC_USE_FAILFAST = False
 
-# Names below are resolved lazily via ``__getattr__`` for the deprecation
-# warning. ruff's F822 / pyright's reportUnsupportedDunderAll don't see them
-# at module level — that's the point.
 __all__ = (  # noqa: F822
     "ATTRS_INSTALLED",
     "CATTRS_INSTALLED",

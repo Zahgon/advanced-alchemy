@@ -18,7 +18,6 @@ logger = logging.getLogger("advanced_alchemy")
 
 @declarative_mixin
 class NanoIDPrimaryKey(SentinelMixin):
-    """Nano ID Primary Key Field Mixin."""
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)

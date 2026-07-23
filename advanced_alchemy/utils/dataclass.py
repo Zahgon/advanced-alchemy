@@ -22,7 +22,7 @@ __all__ = (
 
 @final
 class Empty:
-    """A sentinel class used as placeholder."""
+    pass
 
 
 EmptyType: "TypeAlias" = type[Empty]
@@ -31,7 +31,6 @@ EmptyType: "TypeAlias" = type[Empty]
 
 @runtime_checkable
 class DataclassProtocol(Protocol):
-    """Protocol for instance checking dataclasses"""
 
     __dataclass_fields__: "ClassVar[dict[str, Any]]"
 
@@ -83,22 +82,7 @@ def extract_dataclass_items(
     include: "Optional[AbstractSet[str]]" = None,
     exclude: "Optional[AbstractSet[str]]" = None,
 ) -> tuple[tuple[str, Any], ...]:
-    """Extract dataclass name, value pairs.
-
-    Unlike the 'asdict' method exports by the stdlib, this function does not pickle values.
-
-    Args:
-        dt: :class:`DataclassProtocol` instance.
-        exclude_none: Whether to exclude None values.
-        exclude_empty: Whether to exclude Empty values.
-        include: An iterable of fields to include.
-        exclude: An iterable of fields to exclude.
-
-    Returns:
-        A tuple of key/value pairs.
-    """
-    dataclass_fields = extract_dataclass_fields(dt, exclude_none, exclude_empty, include, exclude)
-    return tuple((field.name, getattr(dt, field.name)) for field in dataclass_fields)
+    pass
 
 
 def simple_asdict(
@@ -147,15 +131,4 @@ def is_dataclass_instance(obj: Any) -> "TypeGuard[DataclassProtocol]":
 
 
 def is_dataclass_class(annotation: Any) -> "TypeGuard[type[DataclassProtocol]]":
-    """Wrap :func:`is_dataclass <dataclasses.is_dataclass>` in a :data:`typing.TypeGuard`.
-
-    Args:
-        annotation: tested to determine if instance or type of :class:`dataclasses.dataclass`.
-
-    Returns:
-        ``True`` if instance or type of ``dataclass``.
-    """
-    try:
-        return isclass(annotation) and is_dataclass(annotation)
-    except TypeError:  # pragma: no cover
-        return False
+    pass

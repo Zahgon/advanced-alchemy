@@ -32,7 +32,6 @@ if TYPE_CHECKING:
 
 
 class ConflictError(ClientException):
-    """Request conflict with the current state of the target resource."""
 
     status_code: int = HTTP_409_CONFLICT
 

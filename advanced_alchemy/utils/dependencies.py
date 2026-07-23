@@ -1,8 +1,3 @@
-"""Shared utilities for framework dependency-injection wiring.
-
-These primitives are framework-agnostic and reused by framework
-``advanced_alchemy.extensions`` provider modules.
-"""
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -32,11 +27,6 @@ FIELD_TUPLE_LENGTH = 2
 
 
 class FieldNameType(NamedTuple):
-    """Type for field name and associated type information.
-
-    This allows callers to specify both the field name and the expected type
-    for generated filter values.
-    """
 
     name: str
     """Name of the field to filter on."""
@@ -46,7 +36,6 @@ class FieldNameType(NamedTuple):
 
 @dataclass(frozen=True)
 class ChoiceField:
-    """Field name and explicit values for generated choice filters."""
 
     name: str
     """Name of the field to filter on."""
@@ -69,7 +58,6 @@ ChoiceFieldConfig: TypeAlias = Union[
 
 
 class FilterConfig(TypedDict):
-    """Configuration for generating dynamic filters."""
 
     id_filter: NotRequired[type[Union[UUID, int, str]]]
     """Enable an id filter using the supplied type."""
@@ -102,7 +90,6 @@ class FilterConfig(TypedDict):
 
 
 class DependencyCache(metaclass=SingletonMeta):
-    """Singleton cache for dynamically generated dependency providers."""
 
     def __init__(self) -> None:
         self.dependencies: dict[HashableType, Any] = {}
@@ -128,13 +115,7 @@ class DependencyCache(metaclass=SingletonMeta):
         return self.dependencies.get(key)
 
     def set(self, config: FilterConfig, dependencies: Any) -> None:
-        """Cache dependency providers by filter config.
-
-        Args:
-            config: Filter configuration used to derive a cache key.
-            dependencies: Dependency provider object to cache.
-        """
-        self.dependencies[make_hashable(config)] = dependencies
+        pass
 
     def get(self, config: FilterConfig) -> Optional[Any]:
         """Retrieve dependency providers by filter config.

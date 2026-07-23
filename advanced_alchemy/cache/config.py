@@ -1,4 +1,3 @@
-"""Configuration classes for dogpile.cache integration."""
 
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
@@ -7,37 +6,11 @@ __all__ = ("CacheConfig",)
 
 
 def _default_arguments() -> dict[str, Any]:
-    return {}
+    pass
 
 
 @dataclass
 class CacheConfig:
-    """Configuration for a dogpile.cache region.
-
-    This dataclass holds configuration options for setting up a cache region
-    using dogpile.cache. It supports multiple backends (Redis, Memcached, file, memory)
-    and provides sensible defaults for getting started quickly.
-
-    Example:
-        Basic memory cache configuration::
-
-            config = CacheConfig(
-                backend="dogpile.cache.memory",
-                expiration_time=300,
-            )
-
-        Redis cache configuration::
-
-            config = CacheConfig(
-                backend="dogpile.cache.redis",
-                expiration_time=3600,
-                arguments={
-                    "host": "localhost",
-                    "port": 6379,
-                    "db": 0,
-                },
-            )
-    """
 
     backend: str = "dogpile.cache.null"
     """Cache backend identifier.

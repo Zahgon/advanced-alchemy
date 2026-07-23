@@ -1,4 +1,3 @@
-"""General utility functions."""
 
 import sys
 from importlib import import_module
@@ -73,7 +72,6 @@ def import_string(dotted_path: str) -> Any:
         Returns:
             object: The imported class or function
         """
-        # Check whether module is loaded and fully initialized.
         module = sys.modules.get(module_path)
         if not _is_loaded(module):
             module = import_module(module_path)

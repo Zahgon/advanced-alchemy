@@ -1,4 +1,3 @@
-# ruff: noqa: PLR0911
 import dataclasses
 import datetime
 import decimal
@@ -74,11 +73,11 @@ LoadSpec: TypeAlias = Union[LoadCollection, SingleLoad, ExecutableOption, Execut
 
 
 def _sort_kv_by_key_str(kv: tuple[object, object]) -> str:
-    return str(kv[0])
+    pass
 
 
 def _sort_normalized_value(value: Any) -> str:
-    return encode_json(_canonicalize_cache_key_value(value))
+    pass
 
 
 def _normalize_cache_key_value(value: Any) -> Any:
@@ -89,7 +88,6 @@ def _normalize_cache_key_value(value: Any) -> Any:
     if value is None or isinstance(value, (int, float, str, bool)):
         return value
 
-    # Try shared encoder first for scalars (datetime, uuid, bytes, etc)
     if (
         not isinstance(value, (list, tuple, set, frozenset, dict))
         and (encoded := encode_complex_type(value)) is not None
@@ -115,7 +113,6 @@ def _normalize_cache_key_value(value: Any) -> Any:
     if isinstance(value, InstrumentedAttribute):
         return {"__attr__": value.key}
     if isinstance(value, ColumnElement):
-        # Safe fallback for non-dataclass expressions in ordering/kwargs.
         value_expr = cast("ColumnElement[Any]", value)  # type: ignore[redundant-cast]
         return {"__sql__": str(value_expr)}
 
@@ -197,7 +194,6 @@ OrderByT: TypeAlias = Union[
     RelationshipProperty[Any],
 ]
 
-# NOTE: For backward compatibility with Litestar - this is imported from here within the litestar codebase.
 wrap_sqlalchemy_exception = _wrap_sqlalchemy_exception
 
 DEFAULT_ERROR_MESSAGE_TEMPLATES: ErrorMessages = {
@@ -298,7 +294,6 @@ def validate_composite_pk_value(
                 f"but {len(pk_tuple)} values provided: {pk_tuple!r}"
             )
             raise ValueError(msg)
-        # Validate no None values
         for i, val in enumerate(pk_tuple):
             if val is None:
                 msg = f"Primary key value for '{pk_attr_names[i]}' cannot be None in composite key for {model_name}"
@@ -316,7 +311,6 @@ def validate_composite_pk_value(
                 f"attributes {sorted(required_keys)}, but missing: {sorted(missing_keys)}"
             )
             raise ValueError(msg)
-        # Validate no None values and build tuple
         result_values: list[Any] = []
         for attr_name in pk_attr_names:
             val = pk_dict[attr_name]
@@ -326,7 +320,6 @@ def validate_composite_pk_value(
             result_values.append(val)
         return tuple(result_values)
 
-    # Not a valid type for composite PK
     pk_type_name = type(pk_value).__name__
     msg = (
         f"Composite primary key for {model_name} requires tuple or dict, "
@@ -453,7 +446,6 @@ def normalize_pk_to_tuple(
         (1, 5)
     """
     if len(pk_attr_names) == 1:
-        # Single PK - wrap scalar in tuple
         return (pk_value,)
 
     if isinstance(pk_value, tuple):
@@ -462,7 +454,6 @@ def normalize_pk_to_tuple(
         pk_dict = cast("dict[str, Any]", pk_value)
         return tuple(pk_dict[attr_name] for attr_name in pk_attr_names)
 
-    # Scalar passed for composite PK - error
     pk_type_name = type(pk_value).__name__
     msg = f"Composite primary key for {model_name} requires tuple or dict, got {pk_type_name}: {pk_value!r}"
     raise ValueError(msg)
@@ -487,15 +478,12 @@ def _convert_relationship_value(
         return None
 
     if is_collection:
-        # One-to-many or many-to-many: expect a list
         if not isinstance(value, (list, tuple)):
-            # Single item provided for collection - wrap in list
             value = [value]
         return [
             model_from_dict(related_model, **item) if isinstance(item, dict) else item
             for item in value  # pyright: ignore[reportUnknownVariableType]
         ]
-    # One-to-one or many-to-one: expect single value
     if isinstance(value, dict):
         return model_from_dict(related_model, **value)
     return value
@@ -538,16 +526,12 @@ def model_from_dict(model: type[ModelT], /, **kwargs: Any) -> ModelT:
     mapper_attrs = mapper.attrs
     converted_data: dict[str, Any] = {}
 
-    # Iterate over kwargs instead of mapper.attrs for better performance
-    # when only a subset of attributes is provided (O(InputKeys) vs O(TotalColumns))
     for key, value in kwargs.items():
-        # Skip keys that aren't mapped attributes (e.g., extra fields)
         if key not in mapper_attrs:
             continue
 
         attr = mapper_attrs[key]
 
-        # Check if this attribute is a relationship
         if isinstance(attr, RelationshipProperty):
             related_model: type[ModelT] = attr.mapper.class_
             converted_data[key] = _convert_relationship_value(
@@ -556,7 +540,6 @@ def model_from_dict(model: type[ModelT], /, **kwargs: Any) -> ModelT:
                 is_collection=attr.uselist or False,
             )
         else:
-            # Regular column attribute - pass through
             converted_data[key] = value
 
     return model(**converted_data)
@@ -641,22 +624,12 @@ def get_abstract_loader_options(
 
 
 class FilterableRepositoryProtocol(Protocol[ModelT]):
-    """Protocol defining the interface for filterable repositories.
-
-    This protocol defines the required attributes and methods that any
-    filterable repository implementation must provide.
-    """
 
     model_type: type[ModelT]
     """The SQLAlchemy model class this repository manages."""
 
 
 class FilterableRepository(FilterableRepositoryProtocol[ModelT]):
-    """Default implementation of a filterable repository.
-
-    Provides core filtering, ordering and pagination functionality for
-    SQLAlchemy models.
-    """
 
     model_type: type[ModelT]
     """The SQLAlchemy model class this repository manages."""
@@ -814,11 +787,8 @@ def column_has_defaults(column: Any) -> bool:
     Returns:
         bool: True if the column has any type of default or update handler
     """
-    # Label objects (from column_property) don't have default/onupdate attributes
-    # Return False for these as they represent computed values, not defaulted columns
     if isinstance(column, Label):
         return False
-    # Use defensive attribute checking for safety with other column-like objects
     return (
         getattr(column, "default", None) is not None
         or getattr(column, "server_default", None) is not None
@@ -844,22 +814,16 @@ def was_attribute_set(instance: Any, mapper: Any, attr_name: str) -> bool:
         bool: True if the attribute was explicitly set, False if uninitialized.
     """
     try:
-        # Get the attribute state
         attr_state = mapper.attrs.get(attr_name)
         if attr_state is None:
             return False
 
-        # Check if the attribute has history (was modified)
-        # For a new transient instance, modified attributes will have history
         history = attr_state.history
         if history.has_changes():
             return True
 
-        # For attributes with no history, check if they're in the instance dict
-        # This handles the case where an attribute was set during __init__
         return hasattr(instance, "__dict__") and attr_name in instance.__dict__
     except (AttributeError, KeyError):  # pragma: no cover
-        # If we can't determine, assume it was set to be safe
         return True
 
 
@@ -877,23 +841,17 @@ def compare_values(existing_value: Any, new_value: Any) -> bool:
     Returns:
         bool: True if values are equal, False otherwise.
     """
-    # Handle None comparisons
     if existing_value is None and new_value is None:
         return True
     if existing_value is None or new_value is None:
         return False
 
-    # Handle numpy arrays or array-like objects
     if is_numpy_array(existing_value) or is_numpy_array(new_value):
-        # Both values must be arrays for them to be considered equal
         if not (is_numpy_array(existing_value) and is_numpy_array(new_value)):
             return False
         return arrays_equal(existing_value, new_value)
 
-    # Standard equality comparison for all other types
     try:
         return bool(existing_value == new_value)
     except (ValueError, TypeError):
-        # If comparison fails for any reason, consider them different
-        # This is a safe fallback that will trigger updates when unsure
         return False
